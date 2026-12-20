@@ -9,7 +9,7 @@ export interface VoicePlayerOptions {
 }
 
 const DEFAULT_STORAGE_KEY = 'fourth-estate:voice-enabled';
-const DEFAULT_BASE_PATH = '/audio/voice';
+const DEFAULT_BASE_PATH = './audio/voice';
 const DEFAULT_EXT = 'ogg';
 
 function readSavedEnabled(storageKey: string): boolean {
