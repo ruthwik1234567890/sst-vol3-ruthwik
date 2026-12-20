@@ -1,0 +1,127 @@
+# Rolled Petition Scroll (centered at (0,0,0), length 0.36m along Z [-0.18, +0.18], radius ~0.038m)
+
+# Helper macros (single-for comprehensions)
+def _wax_lobe(i) = cyl(0.0044 + (i % 3) * 0.0005, 0.0062, segs=18, axis=y) | move((0.0200 + (i % 2) * 0.0014) * cos(i * 15.0 * pi / 180.0), -0.0445, (0.0200 + (i % 2) * 0.0014) * sin(i * 15.0 * pi / 180.0))
+
+def _wax_bead(i) = sphere(0.0014, segs=14) | move(0.0148 * cos(i * 18.0 * pi / 180.0), -0.0480, 0.0148 * sin(i * 18.0 * pi / 180.0))
+
+def _crest_ray(i) = box(0.0022, 0.0022, 0.0135) | rot(0, i * 45.0, 0) | move(0, -0.0478, 0)
+
+def _bow_loop_l() = torus(0.018, 0.0058, segs=44) | scale(1.22, 0.36, 0.88) | rot(0, -8, -16) | move(-0.034, -0.036, 0.004)
+def _bow_loop_r() = torus(0.018, 0.0058, segs=44) | scale(1.22, 0.36, 0.88) | rot(0,  8,  16) | move( 0.034, -0.036, 0.004)
+
+def _bow_fold_l() = torus(0.014, 0.0045, segs=36) | scale(1.15, 0.34, 0.72) | rot(0,  8, -22) | move(-0.031, -0.035, -0.004)
+def _bow_fold_r() = torus(0.014, 0.0045, segs=36) | scale(1.15, 0.34, 0.72) | rot(0, -8,  22) | move( 0.031, -0.035, -0.004)
+
+# 1. Multi-turn spiral rolled parchment scroll (nested concentric thin-walled pipes with varied open-end depths)
+_p_outer = pipe(0.0372, 0.0352, 0.360, segs=64, axis=z, at=(0, 0, 0.0))
+_p_turn2 = pipe(0.0338, 0.0318, 0.358, segs=64, axis=z, at=(0.0005, -0.0004, 0.0010))
+_p_turn4 = pipe(0.0274, 0.0254, 0.355, segs=64, axis=z, at=(-0.0004, 0.0005, -0.0012))
+_p_turn6 = pipe(0.0214, 0.0195, 0.353, segs=64, axis=z, at=(0.0004, 0.0003, 0.0015))
+_p_turn8 = pipe(0.0158, 0.0140, 0.350, segs=56, axis=z, at=(-0.0003, -0.0004, -0.0010))
+_p_turn10 = pipe(0.0110, 0.0094, 0.348, segs=48, axis=z, at=(0.0002, 0.0002, 0.0008))
+
+# Subtle outer parchment curl flap running the full scroll length [-0.18, +0.18]
+_flap_pts = [
+  (0.0362, 0.000),
+  (0.0368, 0.008),
+  (0.0366, 0.016),
+  (0.0358, 0.023),
+  (0.0348, 0.029),
+  (0.0338, 0.033),
+  (0.0358, 0.0342),
+  (0.0376, 0.0315),
+  (0.0389, 0.0255),
+  (0.0394, 0.018),
+  (0.0388, 0.008),
+  (0.0378, 0.000)
+]
+_outer_flap = extrude2d(_flap_pts, z0=-0.180, z1=0.180) | rot(0, 0, -48)
+# Rolled lip bead along the flap outer edge
+_flap_lip = cyl(0.0020, 0.360, segs=24, axis=z) | move(0.0352 * cos(-4.0 * pi / 180.0), 0.0352 * sin(-4.0 * pi / 180.0), 0)
+# Subtle horizontal aged parchment roll bands/creases
+_scroll_rings = [
+  pipe(0.0375, 0.0368, 0.0032, segs=64, axis=z, at=(0, 0, -0.168)),
+  pipe(0.0375, 0.0368, 0.0032, segs=64, axis=z, at=(0, 0,  0.168)),
+  pipe(0.0374, 0.0368, 0.0024, segs=64, axis=z, at=(0, 0, -0.105)),
+  pipe(0.0374, 0.0368, 0.0024, segs=64, axis=z, at=(0, 0,  0.105))
+]
+parchment_outer = union([_p_outer, _p_turn2, _p_turn4, _p_turn6, _p_turn8, _p_turn10, _outer_flap, _flap_lip] + _scroll_rings) | mat("parchment_outer", color=(0.91, 0.85, 0.72), roughness=0.78) | smooth(angle=42, weighted=true)
+
+# Alternating inner parchment turns for rich spiral contrast at both open ends
+_p_turn1 = pipe(0.0352, 0.0338, 0.361, segs=64, axis=z, at=(-0.0003, 0.0003, -0.0006))
+_p_turn3 = pipe(0.0318, 0.0298, 0.357, segs=64, axis=z, at=(0.0004, -0.0002, 0.0014))
+_p_turn5 = pipe(0.0254, 0.0234, 0.354, segs=64, axis=z, at=(-0.0002, -0.0005, -0.0010))
+_p_turn7 = pipe(0.0195, 0.0176, 0.352, segs=60, axis=z, at=(0.0003, 0.0004, 0.0009))
+_p_turn9 = pipe(0.0140, 0.0122, 0.349, segs=52, axis=z, at=(-0.0004, 0.0002, -0.0008))
+_p_core  = pipe(0.0094, 0.0076, 0.346, segs=44, axis=z, at=(0, 0, 0))
+parchment_inner = union([_p_turn1, _p_turn3, _p_turn5, _p_turn7, _p_turn9, _p_core]) | mat("parchment_inner", color=(0.82, 0.73, 0.56), roughness=0.84) | smooth(angle=42, weighted=true)
+
+# Crisp end-rim shadow rings to accent the spiral edges on both Z ends
+_end_rims = [
+  pipe(0.0372, 0.0350, 0.0020, segs=64, axis=z, at=(0, 0, -0.1795)),
+  pipe(0.0372, 0.0350, 0.0020, segs=64, axis=z, at=(0, 0,  0.1795)),
+  pipe(0.0274, 0.0252, 0.0020, segs=56, axis=z, at=(-0.0004, 0.0005, -0.1778)),
+  pipe(0.0274, 0.0252, 0.0020, segs=56, axis=z, at=(-0.0004, 0.0005,  0.1758)),
+  pipe(0.0195, 0.0174, 0.0020, segs=48, axis=z, at=(0.0003, 0.0004, -0.1752)),
+  pipe(0.0195, 0.0174, 0.0020, segs=48, axis=z, at=(0.0003, 0.0004,  0.1768))
+]
+parchment_edges = union(_end_rims) | mat("parchment_edge", color=(0.70, 0.59, 0.43), roughness=0.86) | smooth(angle=40, weighted=true)
+
+# 2. Center wrapped silk crimson ribbon band
+_band_main = pipe(0.0402, 0.0370, 0.046, segs=64, axis=z, at=(0, 0, 0))
+_band_gather_l = pipe(0.0408, 0.0374, 0.008, segs=64, axis=z, at=(0, 0, -0.018))
+_band_gather_r = pipe(0.0408, 0.0374, 0.008, segs=64, axis=z, at=(0, 0,  0.018))
+ribbon_band = union([_band_main, _band_gather_l, _band_gather_r]) | mat("ribbon_crimson", color=(0.68, 0.08, 0.12), roughness=0.38) | smooth(angle=42, weighted=true)
+
+# Gold-thread border trim along both edges of the ribbon band
+_trim_l = pipe(0.0411, 0.0378, 0.0034, segs=64, axis=z, at=(0, 0, -0.0218))
+_trim_r = pipe(0.0411, 0.0378, 0.0034, segs=64, axis=z, at=(0, 0,  0.0218))
+_trim_mid_l = pipe(0.0405, 0.0398, 0.0014, segs=64, axis=z, at=(0, 0, -0.012))
+_trim_mid_r = pipe(0.0405, 0.0398, 0.0014, segs=64, axis=z, at=(0, 0,  0.012))
+ribbon_gold_trim = union([_trim_l, _trim_r, _trim_mid_l, _trim_mid_r]) | mat("ribbon_gold_trim", color=(0.86, 0.68, 0.24), metallic=0.80, roughness=0.28) | smooth(angle=38, weighted=true)
+
+# 3. Embossed circular wax seal with organic scalloped edge & raised crest border (on front -Y face)
+_wax_disc = cyl(0.0215, 0.0068, segs=48, axis=y, at=(0, -0.0445, 0))
+_wax_lobes = [_wax_lobe(i) for i in range(24)]
+_wax_ring = torus(0.0172, 0.0028, segs=48) | rot(90, 0, 0) | move(0, -0.0474, 0)
+_wax_inner_ring = torus(0.0122, 0.0016, segs=36) | rot(90, 0, 0) | move(0, -0.0476, 0)
+wax_seal_base = union([_wax_disc, _wax_ring, _wax_inner_ring] + _wax_lobes) | mat("wax_crimson", color=(0.56, 0.06, 0.08), roughness=0.26, metallic=0.05) | smooth(angle=42, weighted=true)
+
+# Raised embossed crest star, center dome & bead ring
+_crest_dome = sphere(0.0068, segs=28) | scale(1.0, 0.42, 1.0) | move(0, -0.0476, 0)
+_crest_rays = [_crest_ray(i) for i in range(8)]
+_crest_beads = [_wax_bead(i) for i in range(20)]
+wax_seal_crest = union([_crest_dome] + _crest_rays + _crest_beads) | mat("wax_crest", color=(0.74, 0.12, 0.14), roughness=0.24, metallic=0.10) | smooth(angle=40, weighted=true)
+
+# 4. Sculpted ribbon bow group (pivot=(0, -0.038, 0))
+_bow_knot = box(0.014, 0.009, 0.018, at=(0, -0.0395, 0)) | bevel("all", 0.0030, segs=3)
+_bow_loops = [_bow_loop_l(), _bow_loop_r(), _bow_fold_l(), _bow_fold_r()]
+
+# Fluttering curved ribbon tails with swallowtail V-notched ends
+_tail_up_pts = [
+  (0, 0),
+  (0.018, 0.002),
+  (0.025, 0.030),
+  (0.019, 0.062),
+  (0.028, 0.094),
+  (0.018, 0.080),
+  (0.009, 0.096),
+  (0.004, 0.060),
+  (0.009, 0.028)
+]
+_tail_dn_pts = [
+  (0, 0),
+  (-0.018, -0.002),
+  (-0.026, -0.032),
+  (-0.020, -0.066),
+  (-0.029, -0.098),
+  (-0.019, -0.083),
+  (-0.009, -0.099),
+  (-0.005, -0.063),
+  (-0.010, -0.030)
+]
+_tail_up = extrude2d(_tail_up_pts, z0=-0.0014, z1=0.0014) | rot(90, 0, 0) | rot(4, 0, -8) | move(0.004, -0.040, 0.012)
+_tail_dn = extrude2d(_tail_dn_pts, z0=-0.0014, z1=0.0014) | rot(90, 0, 0) | rot(-4, 0, 8) | move(-0.004, -0.040, -0.012)
+
+ribbon_bow = union([_bow_knot] + _bow_loops + [_tail_up, _tail_dn]) | mat("ribbon_crimson", color=(0.68, 0.08, 0.12), roughness=0.38) | smooth(angle=44, weighted=true) | group("ribbon_bow", pivot=(0, -0.038, 0))

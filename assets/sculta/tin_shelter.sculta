@@ -1,0 +1,209 @@
+# Corrugated Tin Shelter / Informal Dwelling (grounded z0=0, front -Y, doorway facing +X)
+# Footprint: ~2.70m along X, ~2.60m along Y, height ~2.25m.
+# Real 3D corrugated sheet-metal walls, brick plinth, timber frame, slanted corrugated roof on rafters,
+# cinderblock weights, folded tarpaulin, recessed doorway + ajar plank door, shelter_interior_glow,
+# shuttered side window, gutter/downpipe, and ribbed blue plastic water drum.
+
+# --- Helpers ---
+# Corrugated wall rib strip along X (standing at y=cy, z from z0 to z1)
+def _corrug_panel_x(x0, x1, cy, z0, z1, n=26, amp=0.022) = extrude2d(
+  [(x0 + (x1 - x0) * i / n, cy + amp * sin(i * pi * 0.5)) for i in range(n + 1)] +
+  [(x1 - (x1 - x0) * i / n, cy + 0.016 + amp * sin((n - i) * pi * 0.5)) for i in range(n + 1)],
+  z0, z1
+)
+
+# Corrugated wall rib strip along Y (standing at x=cx, z from z0 to z1)
+def _corrug_panel_y(y0, y1, cx, z0, z1, n=24, amp=0.022) = extrude2d(
+  [(cx + amp * sin(i * pi * 0.5), y0 + (y1 - y0) * i / n) for i in range(n + 1)] +
+  [(cx + 0.016 + amp * sin((n - i) * pi * 0.5), y1 - (y1 - y0) * i / n) for i in range(n + 1)],
+  z0, z1
+)
+
+# --- 1. Brick Foundation Plinth & Concrete Threshold Step (z = 0..0.16) ---
+_plinth_base = box(2.58, 2.48, 0.14, at=(-0.02, 0, 0.07)) | bevel("all", 0.012, segs=2)
+# Individual brick relief courses around lower exterior edge (2 staggered courses)
+_bricks_front = union([
+  box(0.22, 0.06, 0.065, at=(-1.16 + i * 0.25, -1.25, 0.045)) | bevel("all", 0.005, segs=2)
+  for i in range(10)
+] + [
+  box(0.22, 0.06, 0.065, at=(-1.04 + i * 0.25, -1.25, 0.115)) | bevel("all", 0.005, segs=2)
+  for i in range(9)
+])
+_bricks_back = union([
+  box(0.22, 0.06, 0.065, at=(-1.16 + i * 0.25, 1.25, 0.045)) | bevel("all", 0.005, segs=2)
+  for i in range(10)
+] + [
+  box(0.22, 0.06, 0.065, at=(-1.04 + i * 0.25, 1.25, 0.115)) | bevel("all", 0.005, segs=2)
+  for i in range(9)
+])
+_bricks_left = union([
+  box(0.06, 0.22, 0.065, at=(-1.32, -1.10 + i * 0.25, 0.045)) | bevel("all", 0.005, segs=2)
+  for i in range(9)
+] + [
+  box(0.06, 0.22, 0.065, at=(-1.32, -0.98 + i * 0.25, 0.115)) | bevel("all", 0.005, segs=2)
+  for i in range(8)
+])
+foundation_brick = union([_plinth_base, _bricks_front, _bricks_back, _bricks_left]) | mat("brick_plinth", color=(0.46, 0.28, 0.20), metallic=0.02, roughness=0.90) | smooth(angle=28, weighted=true)
+
+# Concrete threshold step outside +X doorway
+_door_step = box(0.42, 0.96, 0.11, at=(1.42, 0.0, 0.055)) | bevel("all", 0.012, segs=2)
+concrete_step = _door_step | mat("concrete", color=(0.54, 0.53, 0.50), metallic=0.02, roughness=0.88) | smooth(angle=30, weighted=true)
+
+# --- 2. Timber Corner Posts, Framing, Rafters & Purlins ---
+_posts = union([
+  box(0.095, 0.095, 2.04, at=(-1.24, -1.18, 1.14)) | bevel("all", 0.006, segs=1),
+  box(0.095, 0.095, 2.04, at=(-1.24, 1.18, 1.14)) | bevel("all", 0.006, segs=1),
+  box(0.095, 0.095, 1.84, at=(1.22, -1.18, 1.04)) | bevel("all", 0.006, segs=1),
+  box(0.095, 0.095, 1.84, at=(1.22, 1.18, 1.04)) | bevel("all", 0.006, segs=1),
+  # Doorway vertical jambs on +X wall (opening y in [-0.40, 0.40])
+  box(0.11, 0.075, 1.78, at=(1.22, -0.43, 1.02)) | bevel("all", 0.005, segs=1),
+  box(0.11, 0.075, 1.78, at=(1.22, 0.43, 1.02)) | bevel("all", 0.005, segs=1),
+  # Doorway lintel header
+  box(0.12, 0.96, 0.095, at=(1.22, 0.0, 1.89)) | bevel("all", 0.005, segs=1),
+  # Wall top plate beams
+  box(2.58, 0.085, 0.08, at=(-0.01, -1.18, 2.02)) | rot(0, 4.5, 0),
+  box(2.58, 0.085, 0.08, at=(-0.01, 1.18, 2.02)) | rot(0, 4.5, 0)
+])
+# Exposed slanted roof rafters (6 rafters sloping down toward +X)
+_rafters = union([
+  box(2.98, 0.065, 0.085, at=(0, 0, 0)) | rot(0, 4.8, 0) | move(0.02, -1.24 + i * 0.495, 2.07)
+  for i in range(6)
+])
+# Horizontal timber purlins beneath corrugated roof
+_purlins = union([
+  box(0.055, 2.74, 0.055, at=(-1.12, 0, 2.21)),
+  box(0.055, 2.74, 0.055, at=(-0.38, 0, 2.15)),
+  box(0.055, 2.74, 0.055, at=(0.38, 0, 2.08)),
+  box(0.055, 2.74, 0.055, at=(1.12, 0, 2.02))
+])
+timber_frame = union([_posts, _rafters, _purlins]) | mat("weathered_wood", color=(0.34, 0.23, 0.14), metallic=0.02, roughness=0.82) | smooth(angle=28, weighted=true)
+
+# --- 3. Real 3D Corrugated Galvanized Sheet-Metal Walls ---
+# Front wall (-Y, y = -1.21) with window cutout area
+_wall_front_low = _corrug_panel_x(-1.20, 1.18, -1.22, 0.14, 0.92, n=64, amp=0.022)
+_wall_front_hi = _corrug_panel_x(-1.20, 1.18, -1.22, 1.56, 2.04, n=64, amp=0.022)
+_wall_front_L = _corrug_panel_x(-1.20, -0.44, -1.22, 0.90, 1.58, n=26, amp=0.022)
+_wall_front_R = _corrug_panel_x(0.44, 1.18, -1.22, 0.90, 1.58, n=26, amp=0.022)
+
+# Back wall (+Y, y = +1.20)
+_wall_back = _corrug_panel_x(-1.20, 1.18, 1.19, 0.14, 2.04, n=68, amp=0.024)
+
+# Left wall (-X, x = -1.26)
+_wall_left = _corrug_panel_y(-1.18, 1.18, -1.27, 0.14, 2.15, n=68, amp=0.024)
+
+# Right doorway wall (+X, x = 1.22) flanking open doorway y in [-0.40, 0.40]
+_wall_right_L = _corrug_panel_y(-1.18, -0.46, 1.21, 0.14, 1.94, n=28, amp=0.022)
+_wall_right_R = _corrug_panel_y(0.46, 1.18, 1.21, 0.14, 1.94, n=28, amp=0.022)
+
+# Overlapped horizontal seam bands with riveted fastener heads
+_seam_bands = union([
+  box(2.42, 0.032, 0.045, at=(-0.01, -1.23, 0.94)),
+  box(2.42, 0.032, 0.045, at=(-0.01, 1.22, 1.10)),
+  box(0.032, 2.38, 0.045, at=(-1.28, 0.0, 1.12))
+] + [
+  cyl(0.009, 0.020, segs=12, axis=y, at=(-1.05 + i * 0.21, -1.246, 0.94)) for i in range(11)
+] + [
+  cyl(0.009, 0.020, segs=12, axis=y, at=(-1.05 + i * 0.21, 1.236, 1.10)) for i in range(11)
+] + [
+  cyl(0.009, 0.020, segs=12, axis=x, at=(-1.296, -1.05 + i * 0.21, 1.12)) for i in range(11)
+])
+
+corrug_walls = union([
+  _wall_front_low, _wall_front_hi, _wall_front_L, _wall_front_R,
+  _wall_back, _wall_left, _wall_right_L, _wall_right_R, _seam_bands
+]) | mat("galv_tin", color=(0.56, 0.59, 0.62), metallic=0.68, roughness=0.46) | smooth(angle=32, weighted=true)
+
+# Inner dark structural wall liner behind doorway so shelter has real enclosed depth
+_interior_shell = union([
+  box(2.34, 0.04, 1.92, at=(-0.02, -1.14, 1.10)),
+  box(2.34, 0.04, 1.92, at=(-0.02, 1.14, 1.10)),
+  box(0.04, 2.32, 2.00, at=(-1.19, 0.0, 1.14)),
+  box(2.38, 2.32, 0.04, at=(-0.02, 0.0, 0.16))
+]) | mat("interior_dark", color=(0.14, 0.11, 0.09), metallic=0.05, roughness=0.92)
+
+# --- 4. Slightly Ajar Plank Door on +X Doorway ---
+_door_planks = union([
+  box(0.032, 0.145, 1.72, at=(0, -0.30 + i * 0.15, 0.86)) | bevel("all", 0.004, segs=1)
+  for i in range(5)
+])
+_door_braces = union([
+  box(0.046, 0.72, 0.08, at=(0.012, 0.0, 0.34)),
+  box(0.046, 0.72, 0.08, at=(0.012, 0.0, 1.42)),
+  box(0.042, 0.07, 1.18, at=(0.012, 0, 0)) | rot(26, 0, 0) | move(0.012, 0.0, 0.88)
+])
+_door_assembled = union([_door_planks, _door_braces]) | rot(0, 0, -28) | move(1.25, 0.38, 0.14)
+shelter_door = _door_assembled | mat("rust_door", color=(0.38, 0.22, 0.13), metallic=0.10, roughness=0.78) | smooth(angle=30, weighted=true)
+
+# Recessed warm amber interior glow inside doorway
+_glow_lamp = sphere(0.11, segs=24) | move(0.45, 0.0, 1.56)
+_glow_panel = box(0.06, 0.76, 1.62, at=(0.72, 0.0, 0.96))
+shelter_glow = union([_glow_lamp, _glow_panel]) | mat("interior_glow", color=(1.0, 0.72, 0.34), emissive=(1.0, 0.62, 0.22), emissive_strength=2.4, roughness=0.35) | smooth(angle=40, weighted=true)
+group("shelter_interior_glow", ["shelter_glow"], pivot=(1.2, 0, 1.0))
+
+# --- 5. Shuttered Side Window on -Y Wall ---
+_win_frame = union([
+  box(0.96, 0.11, 0.07, at=(0.0, -1.23, 0.90)),
+  box(0.96, 0.11, 0.07, at=(0.0, -1.23, 1.58)),
+  box(0.07, 0.11, 0.72, at=(-0.44, -1.23, 1.24)),
+  box(0.07, 0.11, 0.72, at=(0.44, -1.23, 1.24))
+]) | bevel("all", 0.005, segs=1)
+_win_slats = union([
+  box(0.80, 0.032, 0.048, at=(0, 0, 0)) | rot(26, 0, 0) | move(0.0, -1.21, 1.00 + i * 0.095)
+  for i in range(6)
+])
+window_shutter = union([_win_frame, _win_slats]) | mat("weathered_wood", color=(0.34, 0.23, 0.14), metallic=0.02, roughness=0.82) | smooth(angle=30, weighted=true)
+
+# --- 6. Slanted Overhanging Corrugated Roof, Cinderblocks & Tarpaulin ---
+_roof_sheet = box(3.04, 2.84, 0.022, at=(0.0, 0.0, 0.0))
+# Actual 3D corrugated roof wave ridges proud on TOP of the sheet running along X
+_roof_ribs = union([
+  cyl(0.026, 3.06, segs=24, axis=x, at=(0.0, -1.36 + i * 0.080, 0.016))
+  for i in range(35)
+])
+_roof_assembled = union([_roof_sheet, _roof_ribs]) | rot(0, 4.8, 0) | move(0.04, 0.0, 2.14)
+corrug_roof = _roof_assembled | mat("rust_tin", color=(0.48, 0.36, 0.29), metallic=0.58, roughness=0.56) | smooth(angle=38, weighted=true)
+
+# Folded blue tarpaulin edge draped across rear-left roof corner (above corrugations)
+_tarp = union([
+  box(0.92, 0.84, 0.026, at=(0, 0, 0)) | rot(0, 4.8, 0) | move(-0.92, 0.94, 2.27),
+  box(0.92, 0.032, 0.28, at=(-0.92, 1.38, 2.16)) | bevel("all", 0.012, segs=2)
+]) | mat("blue_tarp", color=(0.12, 0.32, 0.56), metallic=0.04, roughness=0.62) | smooth(angle=38, weighted=true)
+
+# Concrete cinderblocks weighting down the roof
+def _cinderblock(cx, cy, cz) = (
+  box(0.36, 0.18, 0.16, at=(cx, cy, cz)) | bevel("all", 0.012, segs=2)
+  | cut(box(0.11, 0.12, 0.18, at=(cx - 0.085, cy, cz)))
+  | cut(box(0.11, 0.12, 0.18, at=(cx + 0.085, cy, cz)))
+)
+roof_weights = union([
+  _cinderblock(-1.10, -0.82, 2.31),
+  _cinderblock(-0.55, 0.86, 2.27),
+  _cinderblock(0.88, -0.78, 2.15),
+  _cinderblock(0.92, 0.72, 2.14)
+]) | mat("concrete", color=(0.54, 0.53, 0.50), metallic=0.02, roughness=0.88) | smooth(angle=30, weighted=true)
+
+# --- 7. Metal Gutter, Downpipe & Ribbed Blue Water Drum ---
+_gutter = pipe(0.052, 0.040, 2.86, segs=28, axis=y, at=(1.54, 0.0, 1.98)) | cut(box(0.12, 2.90, 0.06, at=(1.54, 0.0, 2.02)))
+_downpipe = union([
+  cyl(0.036, 1.92, segs=24, at=(1.46, -1.24, 1.00)),
+  tube([(1.54, -1.24, 1.98), (1.46, -1.24, 1.88)], r=0.036),
+  tube([(1.46, -1.24, 0.08), (1.56, -1.32, 0.05)], r=0.036)
+])
+gutter_system = union([_gutter, _downpipe]) | mat("galv_tin", color=(0.56, 0.59, 0.62), metallic=0.68, roughness=0.46) | smooth(angle=36, weighted=true)
+
+# Ribbed blue plastic water drum beside front-right corner (x=1.56, y=-0.88, z0=0)
+_drum_body = revolve([
+  (0.000, 0.000), (0.245, 0.000), (0.258, 0.020), (0.255, 0.240),
+  (0.272, 0.265), (0.255, 0.290), (0.255, 0.560), (0.272, 0.585),
+  (0.255, 0.610), (0.258, 0.840), (0.240, 0.870), (0.000, 0.870)
+], segs=64) | move(1.56, -0.88, 0.0)
+_drum_rings = union([
+  torus(0.268, 0.011, segs=48) | move(1.56, -0.88, 0.265),
+  torus(0.268, 0.011, segs=48) | move(1.56, -0.88, 0.585),
+  torus(0.254, 0.010, segs=48) | move(1.56, -0.88, 0.845)
+])
+_drum_cap = union([
+  cyl(0.042, 0.035, segs=32, at=(1.46, -0.88, 0.885)),
+  cyl(0.028, 0.030, segs=24, at=(1.66, -0.88, 0.885))
+])
+water_drum = union([_drum_body, _drum_rings, _drum_cap]) | mat("blue_drum", color=(0.10, 0.36, 0.68), metallic=0.06, roughness=0.38) | smooth(angle=40, weighted=true)

@@ -1,0 +1,243 @@
+# Broadcast Studio Rolling Tripod with Fluid Head
+# Grounded at z0=0, front = -Y (glTF +Z), exact top mounting surface z = 1.260m
+
+_leg_angles = [90, 210, 330]
+
+# Helper: knurled ring built at origin along Z axis
+def _knurl_ring_z(r, h, n=28, r_rib=0.0022, segs=36) = union([
+  cyl(r, h, segs=segs)
+] + [
+  box(r_rib * 2, r_rib * 2.2, h * 0.88) | move(r + r_rib * 0.35, 0, 0) | rot(0, 0, i * 360 / n)
+  for i in range(n)
+])
+
+# Helper: knurled dial built at origin along X axis
+def _knurl_dial_x(r, w, n=24, r_rib=0.002, segs=32) = _knurl_ring_z(r, w, n=n, r_rib=r_rib, segs=segs) | rot(0, 90, 0)
+
+# Helper: knurled dial built at origin along Y axis
+def _knurl_dial_y(r, w, n=24, r_rib=0.002, segs=32) = _knurl_ring_z(r, w, n=n, r_rib=r_rib, segs=segs) | rot(90, 0, 0)
+
+# ─── 1. ROLLING DOLLY BASE (radius ~0.48m, z0=0) ────────────────────────────
+
+def _dolly_arm_unit(ang) = union([
+  # Main structural radial arm
+  box(0.41, 0.056, 0.038) | bevel("all", 0.006, segs=2) | move(0.245, 0, 0.145),
+  # Recessed side stiffening ribs
+  box(0.32, 0.064, 0.012) | bevel("all", 0.003, segs=2) | move(0.23, 0, 0.160),
+  box(0.32, 0.064, 0.010) | bevel("all", 0.002, segs=2) | move(0.23, 0, 0.132),
+  # Top mounting gusset toward hub
+  box(0.10, 0.048, 0.022) | bevel("all", 0.004, segs=2) | move(0.095, 0, 0.172),
+  # Leg foot receiver cup at r = 0.435m
+  cyl(0.034, 0.038, segs=36) | move(0.435, 0, 0.172),
+  cyl(0.026, 0.044, segs=32) | move(0.435, 0, 0.180),
+  # Castor swivel collar tower at r = 0.455m
+  cyl(0.036, 0.032, segs=36) | move(0.455, 0, 0.122),
+  cyl(0.040, 0.012, segs=36) | move(0.455, 0, 0.108),
+  # Foot-cup thumbscrew clamp
+  cyl(0.006, 0.028, segs=16, axis=y) | move(0.435, -0.032, 0.176),
+  cyl(0.011, 0.012, segs=20, axis=y) | move(0.435, -0.048, 0.176),
+  # Fastener bolts along arm
+  cyl(0.006, 0.008, segs=12) | move(0.14, 0.018, 0.167),
+  cyl(0.006, 0.008, segs=12) | move(0.14, -0.018, 0.167),
+  cyl(0.006, 0.008, segs=12) | move(0.36, 0.018, 0.167),
+  cyl(0.006, 0.008, segs=12) | move(0.36, -0.018, 0.167)
+]) | rot(0, 0, ang)
+
+_dolly_hub_metal = union([
+  cyl(0.088, 0.056, segs=48) | move(0, 0, 0.146),
+  cyl(0.072, 0.076, segs=48) | move(0, 0, 0.156),
+  cyl(0.048, 0.036, segs=36) | move(0, 0, 0.200)
+] + [
+  cyl(0.0065, 0.012, segs=12) | move(0.068 * cos(i * 60 * pi / 180), 0.068 * sin(i * 60 * pi / 180), 0.180)
+  for i in range(6)
+])
+
+dolly_frame = union([_dolly_hub_metal] + [_dolly_arm_unit(a) for a in _leg_angles]) | mat("dolly_metal", color=(0.14, 0.15, 0.17), metallic=0.72, roughness=0.34) | smooth(angle=32, weighted=true)
+
+# Dual-wheel castor rubber tires (grounded at z = 0.000: r = 0.052, center z = 0.052)
+def _wheel_tire(sx) = union([
+  cyl(0.052, 0.022, segs=48, axis=y) | move(0, sx * 0.030, 0.052),
+  cyl(0.046, 0.025, segs=48, axis=y) | move(0, sx * 0.030, 0.052)
+])
+
+def _wheel_rim(sx) = union([
+  cyl(0.034, 0.027, segs=36, axis=y) | move(0, sx * 0.030, 0.052),
+  cyl(0.016, 0.031, segs=24, axis=y) | move(0, sx * 0.030, 0.052)
+] + [
+  cyl(0.0038, 0.030, segs=10, axis=y) | move(0.024 * cos(i * 60 * pi / 180), sx * 0.030, 0.052 + 0.024 * sin(i * 60 * pi / 180))
+  for i in range(6)
+])
+
+def _castor_fork(ang) = union([
+  # Upper swivel plate
+  cyl(0.032, 0.012, segs=36) | move(0.455, 0, 0.098),
+  # Center fork spine between dual wheels
+  box(0.048, 0.026, 0.056) | bevel("all", 0.005, segs=2) | move(0.455, 0, 0.072),
+  # Side fork cheeks
+  box(0.044, 0.010, 0.052) | bevel("all", 0.003, segs=2) | move(0.455, 0.046, 0.070),
+  box(0.044, 0.010, 0.052) | bevel("all", 0.003, segs=2) | move(0.455, -0.046, 0.070),
+  # Axle shaft
+  cyl(0.0085, 0.108, segs=20, axis=y) | move(0.455, 0, 0.052),
+  # Brake pivot pin
+  cyl(0.005, 0.056, segs=14, axis=y) | move(0.422, 0, 0.088)
+]) | rot(0, 0, ang)
+
+def _brake_pedal(ang) = union([
+  box(0.056, 0.032, 0.010) | bevel("all", 0.002, segs=2) | rot(0, -18, 0) | move(0.400, 0, 0.082),
+  box(0.006, 0.028, 0.004) | rot(0, -18, 0) | move(0.386, 0, 0.089),
+  box(0.006, 0.028, 0.004) | rot(0, -18, 0) | move(0.398, 0, 0.085),
+  box(0.006, 0.028, 0.004) | rot(0, -18, 0) | move(0.410, 0, 0.081)
+]) | rot(0, 0, ang)
+
+dolly_tires = union([
+  union([_wheel_tire(1), _wheel_tire(-1)]) | move(0.455, 0, 0) | rot(0, 0, a)
+  for a in _leg_angles
+]) | mat("rubber_tire", color=(0.06, 0.06, 0.07), roughness=0.82) | smooth(angle=42, weighted=true)
+
+dolly_rims = union([
+  union([_wheel_rim(1), _wheel_rim(-1)]) | move(0.455, 0, 0) | rot(0, 0, a)
+  for a in _leg_angles
+]) | mat("aluminum_trim", color=(0.68, 0.70, 0.74), metallic=0.86, roughness=0.26) | smooth(angle=34, weighted=true)
+
+dolly_forks = union([_castor_fork(a) for a in _leg_angles]) | mat("steel_dark", color=(0.24, 0.25, 0.28), metallic=0.80, roughness=0.32) | smooth(angle=30, weighted=true)
+
+dolly_brakes = union([_brake_pedal(a) for a in _leg_angles]) | mat("brake_red", color=(0.76, 0.14, 0.12), metallic=0.25, roughness=0.38) | smooth(angle=30, weighted=true)
+
+# ─── 2. TWIN-TUBE TELESCOPING CARBON LEGS & SPREADER ─────────────────────────
+# Each leg leans from foot (0.435, 0, 0.178) to spider hinge (0.095, 0, 1.060)
+# dx = -0.340, dz = +0.882 -> length = 0.945m, tilt angle = -21.08 deg around Y
+
+def _leg_carbon(ang) = union([
+  # Upper twin tubes
+  cyl(0.0115, 0.56, segs=32) | move(0, 0.025, 0.68),
+  cyl(0.0115, 0.56, segs=32) | move(0, -0.025, 0.68),
+  # Lower telescoping inner tubes (twin into single foot bridge)
+  cyl(0.0095, 0.44, segs=32) | move(0, 0.018, 0.24),
+  cyl(0.0095, 0.44, segs=32) | move(0, -0.018, 0.24)
+]) | rot(0, -21.08, 0) | move(0.435, 0, 0.178) | rot(0, 0, ang)
+
+def _leg_collars(ang) = union([
+  # Lower foot ball & yoke
+  sphere(0.020, segs=24) | move(0, 0, 0.010),
+  box(0.028, 0.056, 0.030) | bevel("all", 0.005, segs=2) | move(0, 0, 0.034),
+  # Lower knurled lock collars (twin)
+  _knurl_ring_z(0.0165, 0.034, n=22, r_rib=0.0018, segs=32) | move(0, 0.021, 0.405),
+  _knurl_ring_z(0.0165, 0.034, n=22, r_rib=0.0018, segs=32) | move(0, -0.021, 0.405),
+  # Mid-leg bridge clamp plate
+  box(0.036, 0.082, 0.044) | bevel("all", 0.006, segs=2) | move(0, 0, 0.445),
+  # Upper leg lock collar knobs
+  _knurl_dial_y(0.014, 0.020, n=18, r_rib=0.0015, segs=24) | move(0.022, -0.036, 0.445),
+  # Upper hinge yoke connecting to spider crown
+  box(0.034, 0.078, 0.036) | bevel("all", 0.005, segs=2) | move(0, 0, 0.932),
+  cyl(0.0085, 0.088, segs=20, axis=y) | move(0, 0, 0.932),
+  # Spreader attachment collar
+  box(0.034, 0.072, 0.026) | bevel("all", 0.004, segs=2) | move(0, 0, 0.495)
+]) | rot(0, -21.08, 0) | move(0.435, 0, 0.178) | rot(0, 0, ang)
+
+# Mid-level spreader center hub at z = 0.625, arms spanning from hub (r=0.035) out to leg collar (r=0.258, z=0.640)
+_spreader_hub = union([
+  cyl(0.046, 0.034, segs=40) | move(0, 0, 0.625),
+  _knurl_ring_z(0.032, 0.022, n=24, r_rib=0.002, segs=32) | move(0, 0, 0.652),
+  cyl(0.018, 0.030, segs=24) | move(0, 0, 0.602)
+])
+
+def _spreader_arm(ang) = union([
+  box(0.225, 0.024, 0.014) | bevel("all", 0.003, segs=2) | move(0.145, 0, 0.630),
+  cyl(0.010, 0.026, segs=16, axis=y) | move(0.048, 0, 0.630),
+  cyl(0.010, 0.026, segs=16, axis=y) | move(0.246, 0, 0.632),
+  _knurl_ring_z(0.015, 0.020, n=16, r_rib=0.0014, segs=24) | rot(0, 90, 0) | move(0.148, 0, 0.630)
+]) | rot(0, 0, ang)
+
+legs_carbon = union([_leg_carbon(a) for a in _leg_angles]) | mat("carbon_fiber", color=(0.08, 0.085, 0.095), metallic=0.28, roughness=0.34) | smooth(angle=44, weighted=true)
+
+legs_hardware = union([_spreader_hub] + [_leg_collars(a) for a in _leg_angles] + [_spreader_arm(a) for a in _leg_angles]) | mat("tripod_alloy", color=(0.18, 0.19, 0.21), metallic=0.72, roughness=0.33) | smooth(angle=32, weighted=true)
+
+# ─── 3. 100mm LEVELING BOWL & SPIDER CROWN (z = 1.00 .. 1.135) ───────────────
+
+_spider_lugs = union([
+  box(0.072, 0.068, 0.054) | bevel("all", 0.006, segs=2) | move(0.088, 0, 1.062) | rot(0, 0, a)
+  for a in _leg_angles
+])
+
+_bowl_body = union([
+  cyl(0.084, 0.058, segs=64) | move(0, 0, 1.068),
+  cyl(0.074, 0.026, segs=64) | move(0, 0, 1.106),
+  cyl(0.066, 0.018, segs=64) | move(0, 0, 1.124),
+  # Lower tie-down shaft & clamp knob
+  cyl(0.018, 0.075, segs=28) | move(0, 0, 1.005),
+  _knurl_ring_z(0.036, 0.024, n=24, r_rib=0.0022, segs=36) | move(0, 0, 0.960),
+  cyl(0.022, 0.018, segs=24) | move(0, 0, 0.942)
+])
+
+spider_bowl = union([_spider_lugs, _bowl_body]) | mat("cast_magnesium", color=(0.13, 0.14, 0.155), metallic=0.68, roughness=0.36) | smooth(angle=36, weighted=true)
+
+# Brushed degree ring trim at bowl rim
+bowl_trim = union([
+  cyl(0.076, 0.008, segs=64) | move(0, 0, 1.116),
+  cyl(0.068, 0.006, segs=64) | move(0, 0, 1.131)
+]) | mat("aluminum_trim", color=(0.68, 0.70, 0.74), metallic=0.86, roughness=0.26) | smooth(angle=40, weighted=true)
+
+# ─── 4. FLUID PAN-TILT HEAD (group "tripod_head", pivot=(0, 0, 1.18)) ────────
+# EXACT top mounting surface at z = 1.260m!
+
+_head_pan_base = union([
+  cyl(0.062, 0.036, segs=64) | move(0, 0, 1.150),
+  _knurl_ring_z(0.065, 0.014, n=36, r_rib=0.0014, segs=48) | move(0, 0, 1.148),
+  # Pan lock lever sticking out -X
+  box(0.048, 0.014, 0.012) | bevel("all", 0.003, segs=2) | move(-0.072, 0, 1.150),
+  cyl(0.009, 0.018, segs=16) | move(-0.094, 0, 1.150),
+  # Main sculpted tilt housing body
+  box(0.118, 0.128, 0.072) | bevel("all", 0.012, segs=3) | move(0, 0, 1.198),
+  # Rounded tilt cheeks on +/-X
+  cyl(0.042, 0.132, segs=48, axis=x) | move(0, 0, 1.196),
+  # Counterbalance drum (+X side)
+  _knurl_dial_x(0.032, 0.022, n=28, r_rib=0.0018, segs=40) | move(0.076, 0, 1.196),
+  # Tilt drag dial (-X side)
+  _knurl_dial_x(0.028, 0.020, n=24, r_rib=0.0016, segs=36) | move(-0.075, 0, 1.196),
+  # Pan drag dial (rear +Y)
+  _knurl_dial_y(0.022, 0.018, n=20, r_rib=0.0015, segs=32) | move(0, 0.070, 1.156),
+  # Side mounting rosettes (front-right & rear-left)
+  cyl(0.022, 0.012, segs=32, axis=x) | move(0.068, 0.038, 1.214),
+  cyl(0.022, 0.012, segs=32, axis=x) | move(-0.068, 0.038, 1.214),
+  # Top quick-release plate receiver — EXACT top surface at z = 1.260m!
+  # box height 0.024 centered at z = 1.248 -> top = 1.248 + 0.012 = 1.260
+  box(0.116, 0.162, 0.024) | bevel("all", 0.003, segs=2) | move(0, 0, 1.248),
+  # Dovetail clamp side rails (top <= 1.258)
+  box(0.014, 0.156, 0.018) | bevel("all", 0.002, segs=2) | move(0.061, 0, 1.248),
+  box(0.014, 0.156, 0.018) | bevel("all", 0.002, segs=2) | move(-0.061, 0, 1.248),
+  # Quick-release clamp lever on +X side
+  box(0.024, 0.044, 0.012) | bevel("all", 0.002, segs=2) | move(0.074, -0.028, 1.244)
+])
+
+head_body = _head_pan_base | mat("head_matte", color=(0.11, 0.12, 0.135), metallic=0.62, roughness=0.36) | smooth(angle=34, weighted=true)
+
+# Red accent safety release button & degree scale ring
+head_accents = union([
+  cyl(0.007, 0.016, segs=20, axis=x) | move(0.068, 0.036, 1.246),
+  cyl(0.014, 0.008, segs=32, axis=x) | move(0.088, 0, 1.196),
+  cyl(0.012, 0.008, segs=32, axis=x) | move(-0.086, 0, 1.196)
+]) | mat("head_red", color=(0.78, 0.12, 0.12), metallic=0.35, roughness=0.30) | smooth(angle=36, weighted=true)
+
+# Spirit bubble level housing (top rear corner, below z=1.258)
+head_level_bezel = cyl(0.012, 0.008, segs=24) | move(-0.044, 0.068, 1.236) | mat("aluminum_trim", color=(0.68, 0.70, 0.74), metallic=0.86, roughness=0.26)
+head_level_fluid = cyl(0.009, 0.009, segs=24) | move(-0.044, 0.068, 1.237) | mat("spirit_green", color=(0.25, 0.85, 0.30), emissive=(0.12, 0.48, 0.15), emissive_strength=0.6, roughness=0.14)
+
+# Telescoping angled pan-bar handle extending back toward +Y
+_panbar_metal = union([
+  cyl(0.018, 0.022, segs=28, axis=x) | move(0.074, 0.038, 1.214),
+  cyl(0.0095, 0.28, segs=28, axis=y) | rot(-16, 0, 0) | move(0.086, 0.175, 1.175),
+  _knurl_dial_y(0.014, 0.026, n=20, r_rib=0.0014, segs=28) | rot(-16, 0, 0) | move(0.086, 0.268, 1.148)
+])
+
+_panbar_grip = union([
+  cyl(0.0155, 0.135, segs=32, axis=y) | rot(-16, 0, 0) | move(0.086, 0.348, 1.125),
+  sphere(0.0155, segs=24) | move(0.086, 0.412, 1.106)
+] + [
+  cyl(0.0172, 0.008, segs=32, axis=y) | rot(-16, 0, 0) | move(0.086, 0.295 + i * 0.020, 1.140 - i * 0.0057)
+  for i in range(6)
+])
+
+pan_bar = _panbar_metal | mat("aluminum_trim", color=(0.68, 0.70, 0.74), metallic=0.86, roughness=0.26) | smooth(angle=36, weighted=true)
+pan_bar_grip = _panbar_grip | mat("rubber_grip", color=(0.07, 0.075, 0.08), roughness=0.84) | smooth(angle=42, weighted=true)
+
+group("tripod_head", ["head_body", "head_accents", "head_level_bezel", "head_level_fluid", "pan_bar", "pan_bar_grip"], pivot=(0, 0, 1.18))

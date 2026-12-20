@@ -1,0 +1,157 @@
+# Luxury Executive Attaché Briefcase (~0.42m wide, handle grip centered at (0,0,0), body hangs in -Z)
+
+# Helper macros (Sculta-Pipe pure expressions, single-for comprehensions)
+def _corner_block(sx, sy, sz) = box(0.034, 0.030, 0.034, at=(sx * 0.197, sy * 0.038, -0.19 + sz * 0.137)) | bevel("all", 0.006, segs=2)
+def _corner_riv_y(sx, sy, sz) = cyl(0.0026, 0.0028, segs=12, axis=y, at=(sx * 0.186, sy * 0.0532, -0.19 + sz * 0.128))
+def _corner_riv_x(sx, sy, sz) = cyl(0.0026, 0.0028, segs=12, axis=x, at=(sx * 0.2135, sy * 0.036, -0.19 + sz * 0.128))
+
+def _corner_pair(sx, sy) = [_corner_block(sx, sy, -1), _corner_block(sx, sy, 1)]
+def _corner_riv_pair(sx, sy) = [_corner_riv_y(sx, sy, -1), _corner_riv_y(sx, sy, 1), _corner_riv_x(sx, sy, -1), _corner_riv_x(sx, sy, 1)]
+
+def _hinge_barrel(hx) = union([
+  cyl(0.0052, 0.046, segs=24, axis=x, at=(hx, 0, -0.342)),
+  cyl(0.0065, 0.011, segs=24, axis=x, at=(hx - 0.014, 0, -0.342)),
+  cyl(0.0065, 0.011, segs=24, axis=x, at=(hx, 0, -0.342)),
+  cyl(0.0065, 0.011, segs=24, axis=x, at=(hx + 0.014, 0, -0.342)),
+  box(0.038, 0.014, 0.004, at=(hx, -0.011, -0.340)) | bevel("all", 0.001, segs=1),
+  box(0.038, 0.014, 0.004, at=(hx,  0.011, -0.340)) | bevel("all", 0.001, segs=1),
+  cyl(0.0019, 0.003, segs=12, axis=z, at=(hx - 0.012, -0.012, -0.342)),
+  cyl(0.0019, 0.003, segs=12, axis=z, at=(hx + 0.012, -0.012, -0.342)),
+  cyl(0.0019, 0.003, segs=12, axis=z, at=(hx - 0.012,  0.012, -0.342)),
+  cyl(0.0019, 0.003, segs=12, axis=z, at=(hx + 0.012,  0.012, -0.342))
+])
+
+def _brass_foot(fx, fy) = union([
+  cyl(0.0095, 0.003, segs=24, axis=z, at=(fx, fy, -0.341)),
+  cone(0.0080, 0.0058, 0.007, segs=24, axis=z) | rot(180, 0, 0) | move(fx, fy, -0.342),
+  sphere(0.0056, segs=18) | scale(1.0, 1.0, 0.52) | move(fx, fy, -0.349)
+])
+
+def _knurl_tooth(dx, ti) = box(0.0050, 0.0014, 0.0014) | rot(ti * 36.0, 0, 0) | move(dx, -0.018 + 0.0069 * cos(ti * 36.0 * pi / 180.0), -0.035 + 0.0069 * sin(ti * 36.0 * pi / 180.0))
+
+def _knurl_ring(dx) = union([_knurl_tooth(dx, ti) for ti in range(10)])
+
+def _latch_metal(lx, btn_s) = union([
+  box(0.056, 0.098, 0.024, at=(lx, 0, -0.048)) | bevel("all", 0.003, segs=2),
+  box(0.054, 0.012, 0.040, at=(lx, -0.049, -0.064)) | bevel("all", 0.0025, segs=2),
+  box(0.046, 0.010, 0.028, at=(lx,  0.048, -0.058)) | bevel("all", 0.002, segs=2),
+  box(0.026, 0.052, 0.008, at=(lx, -0.018, -0.036)) | bevel("all", 0.002, segs=2),
+  cyl(0.0021, 0.003, segs=12, axis=y, at=(lx - 0.020, -0.055, -0.075)),
+  cyl(0.0021, 0.003, segs=12, axis=y, at=(lx + 0.020, -0.055, -0.075)),
+  cyl(0.0021, 0.003, segs=12, axis=y, at=(lx - 0.020,  0.053, -0.064)),
+  cyl(0.0021, 0.003, segs=12, axis=y, at=(lx + 0.020,  0.053, -0.064)),
+  box(0.014, 0.014, 0.010, at=(lx + btn_s * 0.019, -0.014, -0.033)) | bevel("all", 0.0018, segs=2),
+  _knurl_ring(lx - 0.011),
+  _knurl_ring(lx),
+  _knurl_ring(lx + 0.011)
+])
+
+def _latch_dark(lx) = union([
+  box(0.042, 0.022, 0.009, at=(lx, -0.016, -0.035)) | bevel("all", 0.0015, segs=1),
+  cyl(0.0042, 0.003, segs=16, axis=y, at=(lx, -0.0555, -0.066)),
+  box(0.0022, 0.004, 0.0055, at=(lx, -0.056, -0.069)),
+  cyl(0.0068, 0.0055, segs=28, axis=x, at=(lx - 0.011, -0.018, -0.035)),
+  cyl(0.0068, 0.0055, segs=28, axis=x, at=(lx,         -0.018, -0.035)),
+  cyl(0.0068, 0.0055, segs=28, axis=x, at=(lx + 0.011, -0.018, -0.035))
+])
+
+def _saddle_unit(sx) = union([
+  torus(0.014, 0.0038, segs=32) | rot(90, 0, 0) | move(sx * 0.068, 0, -0.021),
+  cyl(0.0062, 0.016, segs=24, axis=x, at=(sx * 0.068, 0, -0.035)),
+  box(0.032, 0.048, 0.007, at=(sx * 0.068, 0, -0.039)) | bevel("all", 0.002, segs=2),
+  cyl(0.0026, 0.0035, segs=14, axis=z, at=(sx * 0.068, -0.016, -0.0355)),
+  cyl(0.0026, 0.0035, segs=14, axis=z, at=(sx * 0.068,  0.016, -0.0355)),
+  sphere(0.0025, segs=12) | scale(1.0, 1.0, 0.55) | move(sx * 0.068, -0.016, -0.034),
+  sphere(0.0025, segs=12) | scale(1.0, 1.0, 0.55) | move(sx * 0.068,  0.016, -0.034)
+])
+
+def _stitch_h(i, sy, sz) = box(0.0075, 0.0022, 0.0018, at=(-0.172 + i * 0.014, sy * 0.0528, sz)) | bevel("all", 0.0005, segs=1)
+def _stitch_v(i, sx, sy) = box(0.0018, 0.0022, 0.0075, at=(sx * 0.181, sy * 0.0528, -0.304 + i * 0.014)) | bevel("all", 0.0005, segs=1)
+
+# 1. Main contoured leather clamshell halves (body X in [-0.21, 0.21], Y in [-0.05, 0.05], Z in [-0.34, -0.04])
+_shell_front = box(0.416, 0.044, 0.296, at=(0, -0.028, -0.19)) | bevel("all", 0.013, segs=3)
+_shell_back  = box(0.416, 0.044, 0.296, at=(0,  0.028, -0.19)) | bevel("all", 0.013, segs=3)
+_panel_front = box(0.368, 0.008, 0.248, at=(0, -0.049, -0.19)) | bevel("all", 0.003, segs=3)
+_panel_back  = box(0.368, 0.008, 0.248, at=(0,  0.049, -0.19)) | bevel("all", 0.003, segs=3)
+case_body = union([_shell_front, _shell_back, _panel_front, _panel_back]) | mat("leather_exec", color=(0.12, 0.088, 0.070), roughness=0.38) | smooth(angle=40, weighted=true)
+
+# 2. Leather trim, interior gusset ridges & perimeter piping welt
+_gusset_core = box(0.412, 0.018, 0.292, at=(0, 0, -0.19)) | bevel("all", 0.003, segs=2)
+_gusset_ribs = [
+  box(0.004, 0.020, 0.250, at=(-0.205, -0.0055, -0.19)),
+  box(0.004, 0.020, 0.250, at=(-0.205,  0.0055, -0.19)),
+  box(0.004, 0.020, 0.250, at=( 0.205, -0.0055, -0.19)),
+  box(0.004, 0.020, 0.250, at=( 0.205,  0.0055, -0.19)),
+  box(0.370, 0.020, 0.004, at=(0, -0.0055, -0.335)),
+  box(0.370, 0.020, 0.004, at=(0, -0.0055, -0.045)),
+  box(0.370, 0.020, 0.004, at=(0,  0.0055, -0.335)),
+  box(0.370, 0.020, 0.004, at=(0,  0.0055, -0.045))
+]
+_pipes = [
+  cyl(0.0028, 0.372, segs=16, axis=x, at=(0, -0.050, -0.314)),
+  cyl(0.0028, 0.372, segs=16, axis=x, at=(0, -0.050, -0.066)),
+  cyl(0.0028, 0.372, segs=16, axis=x, at=(0,  0.050, -0.314)),
+  cyl(0.0028, 0.372, segs=16, axis=x, at=(0,  0.050, -0.066)),
+  cyl(0.0028, 0.248, segs=16, axis=z, at=(-0.186, -0.050, -0.19)),
+  cyl(0.0028, 0.248, segs=16, axis=z, at=( 0.186, -0.050, -0.19)),
+  cyl(0.0028, 0.248, segs=16, axis=z, at=(-0.186,  0.050, -0.19)),
+  cyl(0.0028, 0.248, segs=16, axis=z, at=( 0.186,  0.050, -0.19))
+]
+case_trim = union([_gusset_core] + _gusset_ribs + _pipes) | mat("leather_trim", color=(0.06, 0.05, 0.04), roughness=0.46) | smooth(angle=35, weighted=true)
+
+# 3. Recessed aluminum valance frame (mating upper/lower channels along center seam)
+_val_frame = [
+  box(0.422, 0.014, 0.009, at=(0, 0, -0.042)) | bevel("all", 0.0018, segs=2),
+  box(0.422, 0.014, 0.009, at=(0, 0, -0.338)) | bevel("all", 0.0018, segs=2),
+  box(0.009, 0.014, 0.302, at=(-0.208, 0, -0.19)) | bevel("all", 0.0018, segs=2),
+  box(0.009, 0.014, 0.302, at=( 0.208, 0, -0.19)) | bevel("all", 0.0018, segs=2),
+  box(0.425, 0.0035, 0.004, at=(0, -0.0068, -0.042)) | bevel("all", 0.0008, segs=1),
+  box(0.425, 0.0035, 0.004, at=(0,  0.0068, -0.042)) | bevel("all", 0.0008, segs=1),
+  box(0.425, 0.0035, 0.004, at=(0, -0.0068, -0.338)) | bevel("all", 0.0008, segs=1),
+  box(0.425, 0.0035, 0.004, at=(0,  0.0068, -0.338)) | bevel("all", 0.0008, segs=1),
+  box(0.004, 0.0035, 0.304, at=(-0.210, -0.0068, -0.19)) | bevel("all", 0.0008, segs=1),
+  box(0.004, 0.0035, 0.304, at=(-0.210,  0.0068, -0.19)) | bevel("all", 0.0008, segs=1),
+  box(0.004, 0.0035, 0.304, at=( 0.210, -0.0068, -0.19)) | bevel("all", 0.0008, segs=1),
+  box(0.004, 0.0035, 0.304, at=( 0.210,  0.0068, -0.19)) | bevel("all", 0.0008, segs=1)
+]
+valance_frame = union(_val_frame) | mat("alum_valance", color=(0.76, 0.78, 0.80), metallic=0.90, roughness=0.24) | smooth(angle=32, weighted=true)
+
+# 4. Perimeter stitch beads (dense real micro-geometry on front & back faces)
+_st_ft = [_stitch_h(i, -1, -0.071) for i in range(25)]
+_st_fb = [_stitch_h(i, -1, -0.309) for i in range(25)]
+_st_bt = [_stitch_h(i,  1, -0.071) for i in range(25)]
+_st_bb = [_stitch_h(i,  1, -0.309) for i in range(25)]
+_st_fl = [_stitch_v(i, -1, -1) for i in range(17)]
+_st_fr = [_stitch_v(i,  1, -1) for i in range(17)]
+_st_bl = [_stitch_v(i, -1,  1) for i in range(17)]
+_st_br = [_stitch_v(i,  1,  1) for i in range(17)]
+stitching = union(_st_ft + _st_fb + _st_bt + _st_bb + _st_fl + _st_fr + _st_bl + _st_br) | mat("leather_stitch", color=(0.28, 0.21, 0.14), roughness=0.55) | smooth(angle=38, weighted=true)
+
+# 5. Reinforced beveled corner bumpers (8 corners)
+_corners = _corner_pair(-1, -1) + _corner_pair(-1, 1) + _corner_pair(1, -1) + _corner_pair(1, 1)
+corner_bumpers = union(_corners) | mat("leather_trim", color=(0.05, 0.04, 0.035), roughness=0.42) | smooth(angle=35, weighted=true)
+
+# 6. Brass corner rivets, 3 rear/bottom barrel hinges & 4 bottom brass feet
+_corner_rivs = _corner_riv_pair(-1, -1) + _corner_riv_pair(-1, 1) + _corner_riv_pair(1, -1) + _corner_riv_pair(1, 1)
+_hinges = [_hinge_barrel(-0.125), _hinge_barrel(0.0), _hinge_barrel(0.125)]
+_feet = [_brass_foot(-0.165, -0.032), _brass_foot(-0.165, 0.032), _brass_foot(0.165, -0.032), _brass_foot(0.165, 0.032)]
+brass_base_hw = union(_corner_rivs + _hinges + _feet) | mat("brass_foot", color=(0.78, 0.60, 0.20), metallic=0.88, roughness=0.28) | smooth(angle=35, weighted=true)
+
+# 7. Twin combination-lock clasps (latches_group pivoted at (0, 0, -0.055))
+latches_gold = union([_latch_metal(-0.115, -1), _latch_metal(0.115, 1)]) | mat("gold_brushed", color=(0.84, 0.66, 0.24), metallic=0.88, roughness=0.25) | smooth(angle=32, weighted=true) | group("latches_group", pivot=(0, 0, -0.055))
+latches_dials = union([_latch_dark(-0.115), _latch_dark(0.115)]) | mat("dial_black", color=(0.08, 0.08, 0.09), metallic=0.25, roughness=0.40) | smooth(angle=34, weighted=true) | group("latches_group", pivot=(0, 0, -0.055))
+
+# 8. Handle assembly (handle_group pivoted at (0, 0, 0))
+_grip_core = cyl(0.0125, 0.118, segs=36, axis=x, at=(0, 0, 0.001))
+_grip_bulge = sphere(0.0155, segs=32) | scale(3.2, 0.92, 1.05) | move(0, 0, 0.001)
+_grip_spine = box(0.112, 0.014, 0.008, at=(0, 0, 0.012)) | bevel("all", 0.003, segs=2)
+_grip_ribs = [cyl(0.0135, 0.006, segs=28, axis=x, at=(rx, 0, 0.0005)) for rx in [-0.034, -0.011, 0.011, 0.034]]
+_arm_l = cyl(0.0095, 0.028, segs=24, axis=x) | rot(0, -32, 0) | move(-0.060, 0, -0.009)
+_arm_r = cyl(0.0095, 0.028, segs=24, axis=x) | rot(0,  32, 0) | move( 0.060, 0, -0.009)
+handle_grip = union([_grip_core, _grip_bulge, _grip_spine] + _grip_ribs + [_arm_l, _arm_r]) | mat("leather_exec", color=(0.12, 0.088, 0.070), roughness=0.36) | smooth(angle=42, weighted=true) | group("handle_group", pivot=(0, 0, 0))
+
+_h_st_f = [box(0.0055, 0.0018, 0.0018, at=(-0.044 + i * 0.011, -0.0128, 0.009)) for i in range(9)]
+_h_st_b = [box(0.0055, 0.0018, 0.0018, at=(-0.044 + i * 0.011,  0.0128, 0.009)) for i in range(9)]
+handle_stitches = union(_h_st_f + _h_st_b) | mat("leather_stitch", color=(0.28, 0.21, 0.14), roughness=0.55) | smooth(angle=38, weighted=true) | group("handle_group", pivot=(0, 0, 0))
+
+handle_hardware = union([_saddle_unit(-1), _saddle_unit(1)]) | mat("gold_brushed", color=(0.84, 0.66, 0.24), metallic=0.88, roughness=0.25) | smooth(angle=34, weighted=true) | group("handle_group", pivot=(0, 0, 0))

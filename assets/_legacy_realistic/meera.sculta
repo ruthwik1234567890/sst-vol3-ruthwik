@@ -1,0 +1,477 @@
+# Meera — Slum Community Elder (1.66m) — Pass 2 Anatomical Resculpt
+# Standing upright on z=0, facing -Y (glTF +Z), left=+X, right=-X
+
+def bump(x, c, w) = max(0, 1 - ((x - c) / w) * ((x - c) / w))
+
+def ring(rx, ry, cx=0, cy=0, n=40) = [
+  (cx + rx * cos(2 * pi * i / n), cy + ry * sin(2 * pi * i / n))
+  for i in range(n)
+]
+
+def torso_ring(rx, ry, cy=0, flat_back=0.14, n=48) = [
+  (
+    rx * cos(2 * pi * i / n),
+    cy + ry * sin(2 * pi * i / n) * (1.0 - flat_back * max(0, sin(2 * pi * i / n)))
+  )
+  for i in range(n)
+]
+
+# Parametric anatomical head ring (n=56): orbits, cheekbones, temples, jawline, brow, nose bridge
+def head_ring(rx, ry, cy=0, orbit=0, cheek=0, temple=0, brow=0, jaw=0, n=56) = [
+  (
+    (
+      rx
+      + cheek * 0.0085 * max(0, 1 - pow((abs(cos(2*pi*i/n)) - 0.58) / 0.24, 2)) * max(0, -sin(2*pi*i/n))
+      - temple * 0.0055 * max(0, 1 - pow((abs(cos(2*pi*i/n)) - 0.78) / 0.20, 2)) * max(0, 1 - pow((sin(2*pi*i/n) + 0.22) / 0.32, 2))
+      + jaw * 0.0050 * max(0, 1 - pow((abs(cos(2*pi*i/n)) - 0.62) / 0.26, 2)) * max(0, 1 - pow((sin(2*pi*i/n) + 0.15) / 0.42, 2))
+    ) * cos(2 * pi * i / n),
+    cy + (
+      ry
+      - orbit * 0.0110 * max(0, 1 - pow((abs(cos(2*pi*i/n)) - 0.36) / 0.19, 2)) * max(0, -sin(2*pi*i/n))
+      + cheek * 0.0065 * max(0, 1 - pow((abs(cos(2*pi*i/n)) - 0.50) / 0.24, 2)) * max(0, -sin(2*pi*i/n))
+      + brow * 0.0075 * max(0, 1 - pow((abs(cos(2*pi*i/n)) - 0.26) / 0.36, 2)) * max(0, -sin(2*pi*i/n))
+      - jaw * 0.0030 * max(0, sin(2*pi*i/n))
+    ) * sin(2 * pi * i / n)
+  )
+  for i in range(n)
+]
+
+# Richly pleated ring for flowing saree skirt (overlapping wave folds)
+def saree_pleat_ring(rx, ry, cx=0, cy=0, amp=0.0065, freq=14, front_pleats=0.009, phase=0, n=56) = [
+  (
+    cx + (rx + amp * sin(freq * 2 * pi * i / n + phase)) * cos(2 * pi * i / n),
+    cy + (
+      ry
+      + amp * sin(freq * 2 * pi * i / n + phase)
+      + front_pleats * max(0, 1 - pow(abs(cos(2 * pi * i / n)) / 0.34, 2)) * max(0, -sin(2 * pi * i / n)) * (0.5 + 0.5 * sin(28 * pi * i / n))
+    ) * sin(2 * pi * i / n)
+  )
+  for i in range(n)
+]
+
+# Curved fabric ribbon profile for layered pallu drape
+def ribbon_prof(w=0.032, t=0.0045, arch=0.0045) = [
+  (-w, -t),
+  (-w * 0.5, -t - arch * 0.7),
+  (0, -t - arch),
+  (w * 0.5, -t - arch * 0.7),
+  (w, -t),
+  (w, t),
+  (w * 0.5, t - arch * 0.7),
+  (0, t - arch),
+  (-w * 0.5, t - arch * 0.7),
+  (-w, t)
+]
+
+# Relaxed, naturally curled 5-finger hand (metacarpal arch + curved fingers + opposable thumb)
+def make_relaxed_hand(s, cx, cy, wrist_z, skin_m) = union([
+  # Contoured palm with gentle curve toward body
+  loft([
+    (wrist_z - 0.088, ring(0.011, 0.028, cx=cx - s * 0.006, cy=cy - 0.007, n=22)),
+    (wrist_z - 0.052, ring(0.014, 0.032, cx=cx - s * 0.003, cy=cy - 0.005, n=24)),
+    (wrist_z - 0.018, ring(0.018, 0.025, cx=cx - s * 0.001, cy=cy - 0.002, n=22)),
+    (wrist_z + 0.010, ring(0.023, 0.023, cx=cx, cy=cy, n=22))
+  ], segs=24),
+  # Opposable thumb curving naturally inward & forward
+  sweep(
+    ring(0.0070, 0.0064, n=10),
+    bezier([
+      (cx - s * 0.004, cy - 0.021, wrist_z - 0.022),
+      (cx - s * 0.016, cy - 0.037, wrist_z - 0.048),
+      (cx - s * 0.024, cy - 0.044, wrist_z - 0.072)
+    ], segs=10),
+    scale_end=0.70
+  ),
+  # Index finger (gentle natural curl inward)
+  sweep(
+    ring(0.0056, 0.0056, n=8),
+    bezier([
+      (cx - s * 0.005, cy - 0.025, wrist_z - 0.084),
+      (cx - s * 0.013, cy - 0.028, wrist_z - 0.114),
+      (cx - s * 0.025, cy - 0.025, wrist_z - 0.136)
+    ], segs=10),
+    scale_end=0.68
+  ),
+  # Middle finger (slightly deeper natural curl)
+  sweep(
+    ring(0.0058, 0.0058, n=8),
+    bezier([
+      (cx - s * 0.006, cy - 0.009, wrist_z - 0.088),
+      (cx - s * 0.017, cy - 0.010, wrist_z - 0.120),
+      (cx - s * 0.030, cy - 0.008, wrist_z - 0.141)
+    ], segs=10),
+    scale_end=0.66
+  ),
+  # Ring finger (more curled)
+  sweep(
+    ring(0.0054, 0.0054, n=8),
+    bezier([
+      (cx - s * 0.006, cy + 0.007, wrist_z - 0.086),
+      (cx - s * 0.018, cy + 0.007, wrist_z - 0.116),
+      (cx - s * 0.031, cy + 0.006, wrist_z - 0.134)
+    ], segs=10),
+    scale_end=0.65
+  ),
+  # Pinky finger (most curled)
+  sweep(
+    ring(0.0046, 0.0046, n=8),
+    bezier([
+      (cx - s * 0.005, cy + 0.020, wrist_z - 0.080),
+      (cx - s * 0.016, cy + 0.020, wrist_z - 0.104),
+      (cx - s * 0.028, cy + 0.018, wrist_z - 0.118)
+    ], segs=10),
+    scale_end=0.64
+  )
+]) | mat(skin_m, color=(0.54, 0.35, 0.24), roughness=0.56) | smooth(angle=45, weighted=true)
+
+# ========================
+# HIPS (gracefully flared pleated Indian saree waist-to-mid-thigh wrap skirt)
+# ========================
+saree_waist = loft([
+  (0.62, saree_pleat_ring(0.184, 0.132, cy=0.005, amp=0.0062, freq=14, front_pleats=0.010, phase=0.2, n=56)),
+  (0.72, saree_pleat_ring(0.178, 0.126, cy=0.004, amp=0.0058, freq=14, front_pleats=0.009, phase=0.1, n=56)),
+  (0.82, saree_pleat_ring(0.168, 0.118, cy=0.002, amp=0.0046, freq=14, front_pleats=0.007, phase=0.0, n=56)),
+  (0.90, saree_pleat_ring(0.153, 0.108, cy=0.001, amp=0.0030, freq=12, front_pleats=0.004, phase=0.0, n=56)),
+  (0.97, torso_ring(0.138, 0.098, cy=0.000, n=56))
+], segs=56) | mat("saree_terracotta", color=(0.74, 0.30, 0.16), roughness=0.68) | smooth(angle=45, weighted=true)
+
+# Cascading center-front saree pleats waterfall (reaches smoothly from waist tuck to ankle!)
+_fp1 = sweep(ribbon_prof(0.022, 0.006, 0.006), bezier([(-0.028, -0.104, 0.94), (-0.036, -0.128, 0.72), (-0.038, -0.132, 0.56)], segs=14))
+_fp2 = sweep(ribbon_prof(0.024, 0.006, 0.006), bezier([(-0.002, -0.106, 0.94), (-0.004, -0.134, 0.72), (0.000, -0.138, 0.56)], segs=14))
+_fp3 = sweep(ribbon_prof(0.022, 0.006, 0.006), bezier([(0.024, -0.104, 0.94), (0.032, -0.128, 0.72), (0.036, -0.132, 0.56)], segs=14))
+saree_waist_pleats = union([_fp1, _fp2, _fp3]) | mat("saree_terracotta", color=(0.72, 0.28, 0.15), roughness=0.68) | smooth(angle=45, weighted=true)
+
+# Ochre-gold saree waist border + fine metallic zari piping
+saree_waist_border = loft([
+  (0.902, torso_ring(0.155, 0.110, cy=0.0, n=52)),
+  (0.936, torso_ring(0.150, 0.106, cy=0.0, n=52))
+], segs=52) | mat("saree_ochre", color=(0.82, 0.56, 0.18), roughness=0.46, metallic=0.22) | smooth(angle=38, weighted=true)
+
+saree_waist_zari = union([
+  loft([
+    (0.896, torso_ring(0.1565, 0.1115, cy=0.0, n=52)),
+    (0.904, torso_ring(0.1560, 0.1110, cy=0.0, n=52))
+  ], segs=52),
+  loft([
+    (0.934, torso_ring(0.1518, 0.1078, cy=0.0, n=52)),
+    (0.942, torso_ring(0.1510, 0.1070, cy=0.0, n=52))
+  ], segs=52)
+]) | mat("zari_gold", color=(0.88, 0.68, 0.24), roughness=0.30, metallic=0.68) | smooth(angle=34, weighted=true)
+
+# ========================
+# TORSO (deep-teal blouse w/ natural sloped trapezius shoulders + flowing multi-fold saree pallu)
+# ========================
+blouse_body = loft([
+  (0.93, torso_ring(0.138, 0.096, cy=0.002, n=52)),
+  (1.00, torso_ring(0.133, 0.093, cy=0.002, n=52)),
+  (1.08, torso_ring(0.142, 0.100, cy=0.001, n=52)),
+  (1.16, torso_ring(0.154, 0.112, cy=0.000, n=52)),
+  (1.23, torso_ring(0.162, 0.114, cy=0.001, n=52)),
+  (1.29, torso_ring(0.168, 0.106, cy=0.004, n=52)),
+  # Natural ~12 deg sloped trapezius shoulders tapering gracefully into neck
+  (1.33, torso_ring(0.154, 0.094, cy=0.006, n=52)),
+  (1.365, torso_ring(0.112, 0.076, cy=0.007, n=48)),
+  (1.395, torso_ring(0.068, 0.058, cy=0.007, n=44))
+], segs=52) | mat("blouse_teal", color=(0.06, 0.30, 0.32), roughness=0.62) | smooth(angle=45, weighted=true)
+
+blouse_trim = union([
+  loft([
+    (0.930, torso_ring(0.140, 0.098, cy=0.002, n=48)),
+    (0.946, torso_ring(0.139, 0.097, cy=0.002, n=48))
+  ], segs=48),
+  loft([
+    (1.362, torso_ring(0.116, 0.079, cy=0.007, n=44)),
+    (1.376, torso_ring(0.096, 0.069, cy=0.007, n=44))
+  ], segs=44)
+]) | mat("saree_ochre", color=(0.82, 0.56, 0.18), roughness=0.45, metallic=0.25) | smooth(angle=36, weighted=true)
+
+# Wide gracefully draped multi-fold saree pallu sweeping over chest & left shoulder
+def make_pallu_fold(dx, dy, dz, w, scale_e=0.94) = union([
+  sweep(
+    ribbon_prof(w, 0.005, 0.004),
+    bezier([
+      (-0.140 + dx, -0.090 + dy, 0.94 + dz),
+      (-0.056 + dx, -0.128 + dy, 1.12 + dz),
+      (0.054 + dx, -0.126 + dy, 1.28 + dz),
+      (0.106 + dx, -0.044 + dy, 1.376 + dz),
+      (0.112 + dx, 0.018 + dy, 1.380 + dz)
+    ], segs=20),
+    scale_end=scale_e
+  ),
+  sweep(
+    ribbon_prof(w, 0.005, 0.004),
+    bezier([
+      (0.112 + dx, 0.018 + dy, 1.380 + dz),
+      (0.110 + dx, 0.088 + dy, 1.32 + dz),
+      (0.096 + dx, 0.118 + dy, 1.14 + dz),
+      (0.082 + dx, 0.118 + dy, 0.92 + dz)
+    ], segs=16),
+    scale_end=scale_e
+  )
+])
+
+saree_pallu = union([
+  make_pallu_fold(-0.024, -0.004, 0.006, 0.025, 0.94),
+  make_pallu_fold(-0.006, -0.007, 0.002, 0.027, 0.92),
+  make_pallu_fold(0.012, -0.008, -0.002, 0.027, 0.90),
+  make_pallu_fold(0.028, -0.005, -0.006, 0.024, 0.88)
+]) | mat("saree_terracotta", color=(0.74, 0.30, 0.16), roughness=0.68) | smooth(angle=45, weighted=true)
+
+_pallu_edge_top = union([
+  sweep(ribbon_prof(0.011, 0.006, 0.003), bezier([(-0.166, -0.088, 0.962), (-0.084, -0.132, 1.142), (0.028, -0.132, 1.298), (0.080, -0.048, 1.386), (0.088, 0.018, 1.390)], segs=20)),
+  sweep(ribbon_prof(0.011, 0.006, 0.003), bezier([(0.088, 0.018, 1.390), (0.086, 0.092, 1.326), (0.072, 0.122, 1.146), (0.056, 0.122, 0.920)], segs=16))
+])
+_pallu_edge_bot = union([
+  sweep(ribbon_prof(0.010, 0.006, 0.003), bezier([(-0.106, -0.092, 0.922), (-0.018, -0.128, 1.098), (0.088, -0.124, 1.262), (0.134, -0.040, 1.368), (0.140, 0.018, 1.372)], segs=20)),
+  sweep(ribbon_prof(0.010, 0.006, 0.003), bezier([(0.140, 0.018, 1.372), (0.138, 0.086, 1.310), (0.124, 0.116, 1.136), (0.110, 0.116, 0.918)], segs=16))
+])
+_pallu_end_band = box(0.072, 0.016, 0.032, at=(0.082, 0.118, 0.934)) | bevel("all", 0.003, segs=2)
+saree_pallu_border = union([_pallu_edge_top, _pallu_edge_bot, _pallu_end_band]) | mat("saree_ochre", color=(0.82, 0.56, 0.18), roughness=0.46, metallic=0.22) | smooth(angle=38, weighted=true)
+
+# ========================
+# HEAD (parametric anatomical elder face, n=56, 14 stations, recessed orbits, cheekbones, catchlights)
+# ========================
+neck = loft([
+  (1.370, ring(0.064, 0.056, cy=0.006, n=36)),
+  (1.395, ring(0.053, 0.050, cy=0.004, n=36)),
+  (1.430, ring(0.046, 0.047, cy=0.002, n=36)),
+  (1.468, ring(0.044, 0.048, cy=0.000, n=36)),
+  (1.490, ring(0.046, 0.050, cy=-0.002, n=36))
+], segs=36) | mat("skin_meera", color=(0.54, 0.35, 0.24), roughness=0.56) | smooth(angle=45, weighted=true)
+
+head_skull = loft([
+  (1.448, head_ring(0.021, 0.026, cy=-0.048, jaw=0.2, n=56)),
+  (1.460, head_ring(0.034, 0.042, cy=-0.036, jaw=0.5, n=56)),
+  (1.476, head_ring(0.048, 0.058, cy=-0.026, jaw=0.9, n=56)),
+  (1.494, head_ring(0.058, 0.069, cy=-0.018, jaw=1.0, n=56)),
+  (1.512, head_ring(0.065, 0.077, cy=-0.012, cheek=0.45, jaw=0.6, n=56)),
+  (1.528, head_ring(0.069, 0.082, cy=-0.007, cheek=1.0, orbit=0.15, n=56)),
+  (1.542, head_ring(0.071, 0.084, cy=-0.003, cheek=0.5, orbit=0.85, n=56)),
+  (1.554, head_ring(0.072, 0.085, cy=0.000, orbit=1.0, temple=0.35, n=56)),
+  (1.568, head_ring(0.072, 0.085, cy=0.002, orbit=0.35, brow=0.95, temple=0.75, n=56)),
+  (1.584, head_ring(0.071, 0.085, cy=0.004, brow=0.45, temple=0.90, n=56)),
+  (1.602, head_ring(0.069, 0.083, cy=0.006, temple=0.40, n=56)),
+  (1.622, head_ring(0.063, 0.076, cy=0.008, n=56)),
+  (1.640, head_ring(0.050, 0.061, cy=0.009, n=56)),
+  (1.656, head_ring(0.030, 0.038, cy=0.010, n=56))
+], segs=56) | mat("skin_meera", color=(0.54, 0.35, 0.24), roughness=0.56) | smooth(angle=45, weighted=true)
+
+# Integrated nose bridge + contoured tip + alar nostrils
+_nose_bridge = loft([
+  (1.516, ring(0.0095, 0.012, cy=-0.086, n=18)),
+  (1.525, ring(0.0092, 0.018, cy=-0.092, n=18)),
+  (1.538, ring(0.0072, 0.014, cy=-0.088, n=18)),
+  (1.554, ring(0.0066, 0.011, cy=-0.082, n=18)),
+  (1.568, ring(0.0095, 0.010, cy=-0.077, n=18))
+], segs=18)
+_nostrils = sphere(0.0062, segs=14) | scale(1.02, 0.90, 0.72) | move(0.0090, -0.086, 1.521) | mirror("x")
+nose = union([_nose_bridge, _nostrils]) | mat("skin_meera", color=(0.54, 0.35, 0.24), roughness=0.56) | smooth(angle=45, weighted=true)
+
+# Sculpted arched eyebrows (salt-and-pepper)
+eyebrows = sweep(
+  ring(0.0028, 0.0020, n=8),
+  bezier([(0.012, -0.083, 1.565), (0.027, -0.080, 1.569), (0.043, -0.071, 1.564)], segs=12),
+  scale_end=0.60
+) | mirror("x") | mat("hair_saltpepper", color=(0.20, 0.19, 0.18), roughness=0.72) | smooth(angle=40, weighted=true)
+
+# Dark lash line + sculpted upper/lower eyelids
+_eyelid_up = sweep(
+  ring(0.0022, 0.0018, n=8),
+  bezier([(0.016, -0.075, 1.552), (0.026, -0.079, 1.557), (0.037, -0.073, 1.551)], segs=12)
+)
+_eyelid_low = sweep(
+  ring(0.0016, 0.0014, n=8),
+  bezier([(0.017, -0.075, 1.547), (0.026, -0.078, 1.544), (0.036, -0.073, 1.547)], segs=12)
+)
+eyelids = union([_eyelid_up, _eyelid_low]) | mirror("x") | mat("skin_meera", color=(0.45, 0.28, 0.19), roughness=0.54) | smooth(angle=45, weighted=true)
+
+# Recessed glossy eyes: sclera + dark iris + pupil + tiny bright catchlight
+eyes_white = sphere(0.0098, segs=18) | scale(1.12, 0.72, 0.85) | move(0.026, -0.071, 1.550) | mirror("x") | mat("eye_white", color=(0.95, 0.95, 0.93), roughness=0.18) | smooth(angle=45, weighted=true)
+eyes_iris = sphere(0.0060, segs=14) | scale(1.0, 0.65, 1.0) | move(0.026, -0.0755, 1.550) | mirror("x") | mat("eye_iris", color=(0.22, 0.13, 0.07), roughness=0.10) | smooth(angle=45, weighted=true)
+eyes_pupil = sphere(0.0033, segs=12) | scale(1.0, 0.6, 1.0) | move(0.026, -0.0782, 1.550) | mirror("x") | mat("eye_pupil", color=(0.04, 0.03, 0.03), roughness=0.08) | smooth(angle=45, weighted=true)
+eyes_catchlight = sphere(0.0014, segs=8) | move(0.0282, -0.0796, 1.5522) | mirror("x") | mat("eye_catchlight", color=(1.0, 1.0, 1.0), roughness=0.05) | smooth(angle=40, weighted=true)
+
+# Cupid's-bow upper & fuller lower lips
+_lip_upper = sweep(
+  ring(0.0033, 0.0037, n=10),
+  bezier([(-0.020, -0.073, 1.495), (-0.008, -0.083, 1.498), (0, -0.084, 1.496), (0.008, -0.083, 1.498), (0.020, -0.073, 1.495)], segs=16),
+  scale_end=0.72
+)
+_lip_lower = sweep(
+  ring(0.0037, 0.0040, n=10),
+  bezier([(-0.019, -0.073, 1.492), (-0.008, -0.083, 1.488), (0, -0.084, 1.4872), (0.008, -0.083, 1.488), (0.019, -0.073, 1.492)], segs=16),
+  scale_end=0.72
+)
+lips = union([_lip_upper, _lip_lower]) | mat("lips_meera", color=(0.43, 0.24, 0.19), roughness=0.46) | smooth(angle=45, weighted=true)
+
+bindi = sphere(0.0045, segs=12) | scale(1.0, 0.45, 1.0) | move(0, -0.085, 1.576) | mat("bindi_red", color=(0.74, 0.08, 0.08), roughness=0.30) | smooth(angle=35, weighted=true)
+
+_ear_base = sphere(0.019, segs=16) | scale(0.42, 0.72, 1.24) | move(0.071, 0.004, 1.542)
+_ear_rim = torus(0.014, 0.0032, segs=18, rings=8) | rot(0, 90, 0) | scale(0.55, 0.85, 1.25) | move(0.074, 0.006, 1.544)
+ears = union([_ear_base, _ear_rim]) | mirror("x") | mat("skin_meera", color=(0.54, 0.35, 0.24), roughness=0.56) | smooth(angle=45, weighted=true)
+
+earrings = union([
+  sphere(0.0050, segs=12) | move(0.075, -0.002, 1.522),
+  sphere(0.0034, segs=10) | move(0.075, -0.002, 1.514)
+]) | mirror("x") | mat("zari_gold", color=(0.90, 0.70, 0.24), roughness=0.22, metallic=0.88) | smooth(angle=34, weighted=true)
+
+# Layered salt-and-pepper hair + swept temple locks + twisted back chignon bun + gold pin
+_hair_cap = loft([
+  (1.525, ring(0.068, 0.062, cy=0.034, n=42)),
+  (1.556, ring(0.074, 0.076, cy=0.020, n=42)),
+  (1.588, ring(0.077, 0.084, cy=0.012, n=42)),
+  (1.618, ring(0.073, 0.084, cy=0.005, n=42)),
+  (1.644, ring(0.059, 0.070, cy=0.005, n=42)),
+  (1.662, ring(0.034, 0.042, cy=0.006, n=42))
+], segs=42)
+_hair_sweep_L = sweep(
+  ring(0.013, 0.008, n=10),
+  bezier([(0.005, -0.058, 1.630), (0.048, -0.040, 1.612), (0.074, 0.018, 1.576), (0.042, 0.084, 1.548)], segs=18),
+  scale_end=0.75
+)
+_hair_sweep_L2 = sweep(
+  ring(0.011, 0.007, n=10),
+  bezier([(0.010, -0.046, 1.644), (0.055, -0.018, 1.622), (0.075, 0.034, 1.582), (0.032, 0.090, 1.552)], segs=16),
+  scale_end=0.72
+)
+hair = union([_hair_cap, _hair_sweep_L | mirror("x"), _hair_sweep_L2 | mirror("x")]) | mat("hair_saltpepper", color=(0.24, 0.23, 0.22), roughness=0.70) | smooth(angle=45, weighted=true)
+
+_bun_core = sphere(0.042, segs=22) | scale(1.06, 0.88, 1.04) | move(0, 0.096, 1.546)
+_bun_coil = torus(0.030, 0.014, segs=26, rings=10) | rot(90, 0, 0) | move(0, 0.106, 1.546)
+_streak_1 = sweep(
+  ring(0.006, 0.004, n=8),
+  bezier([(0.008, -0.056, 1.636), (0.044, -0.022, 1.624), (0.068, 0.036, 1.588), (0.032, 0.096, 1.552)], segs=16)
+) | mirror("x")
+hair_bun = union([_bun_core, _bun_coil, _streak_1]) | mat("hair_grey_streak", color=(0.48, 0.47, 0.46), roughness=0.68) | smooth(angle=45, weighted=true)
+
+hair_pin = union([
+  cyl(0.0024, 0.108, segs=10) | rot(0, 72, 0) | move(0.002, 0.118, 1.552),
+  sphere(0.0058, segs=12) | move(0.053, 0.118, 1.568)
+]) | mat("zari_gold", color=(0.90, 0.70, 0.24), roughness=0.22, metallic=0.88) | smooth(angle=32, weighted=true)
+
+# ========================
+# ARMS & FOREARMS (seamless deeply nested deltoids, arms closer to torso, relaxed hands)
+# ========================
+def make_upper_arm(s) = union([
+  sphere(0.046, segs=18) | scale(0.92, 0.96, 0.92) | move(s * 0.148, 0.004, 1.298) | mat("blouse_teal", color=(0.06, 0.30, 0.32), roughness=0.62),
+  loft([
+    (1.19, ring(0.041, 0.041, cx=s * 0.180, cy=0.004, n=28)),
+    (1.25, ring(0.044, 0.044, cx=s * 0.174, cy=0.004, n=28)),
+    (1.30, ring(0.045, 0.045, cx=s * 0.164, cy=0.004, n=28)),
+    (1.33, ring(0.042, 0.043, cx=s * 0.150, cy=0.004, n=28))
+  ], segs=28) | mat("blouse_teal", color=(0.06, 0.30, 0.32), roughness=0.62),
+  loft([
+    (1.186, ring(0.0425, 0.0425, cx=s * 0.180, cy=0.004, n=28)),
+    (1.204, ring(0.0428, 0.0428, cx=s * 0.179, cy=0.004, n=28))
+  ], segs=28) | mat("zari_gold", color=(0.88, 0.68, 0.24), roughness=0.32, metallic=0.65),
+  loft([
+    (1.07, ring(0.035, 0.035, cx=s * 0.186, cy=0.002, n=28)),
+    (1.13, ring(0.037, 0.037, cx=s * 0.183, cy=0.003, n=28)),
+    (1.20, ring(0.038, 0.038, cx=s * 0.180, cy=0.004, n=28))
+  ], segs=28) | mat("skin_meera", color=(0.54, 0.35, 0.24), roughness=0.56)
+]) | smooth(angle=45, weighted=true)
+
+upper_arm_L = make_upper_arm(1)
+upper_arm_R = make_upper_arm(-1)
+
+def make_forearm(s) = union([
+  loft([
+    (0.84, ring(0.026, 0.025, cx=s * 0.194, cy=-0.022, n=28)),
+    (0.92, ring(0.030, 0.030, cx=s * 0.192, cy=-0.015, n=28)),
+    (1.00, ring(0.034, 0.034, cx=s * 0.189, cy=-0.007, n=28)),
+    (1.08, ring(0.035, 0.035, cx=s * 0.186, cy=0.002, n=28))
+  ], segs=28) | mat("skin_meera", color=(0.54, 0.35, 0.24), roughness=0.56),
+  make_relaxed_hand(s, s * 0.194, -0.022, 0.842, "skin_meera")
+]) | smooth(angle=45, weighted=true)
+
+forearm_mesh_L = make_forearm(1)
+forearm_mesh_R = make_forearm(-1)
+
+def make_bangles(s) = union([
+  torus(0.0275, 0.0024, segs=22, rings=8) | move(s * 0.194, -0.021, 0.858),
+  torus(0.0280, 0.0023, segs=22, rings=8) | move(s * 0.1936, -0.020, 0.865),
+  torus(0.0285, 0.0026, segs=22, rings=8) | move(s * 0.1932, -0.019, 0.872),
+  torus(0.0290, 0.0023, segs=22, rings=8) | move(s * 0.1930, -0.018, 0.879),
+  torus(0.0295, 0.0025, segs=22, rings=8) | move(s * 0.1928, -0.017, 0.886)
+]) | mat("zari_gold", color=(0.90, 0.70, 0.24), roughness=0.22, metallic=0.88) | smooth(angle=34, weighted=true)
+
+bangles_L = make_bangles(1)
+bangles_R = make_bangles(-1)
+
+# ========================
+# LEGS & SHINS — FLOWING OVERLAPPING SAREE DRAPE (NO stovepipe pants!) + STRAPPED SANDALS
+# ========================
+def make_thigh(s) = loft([
+  (0.44, saree_pleat_ring(0.118, 0.118, cx=s * 0.068, cy=0.004, amp=0.0048, freq=12, front_pleats=0.007, phase=s * 0.3, n=42)),
+  (0.58, saree_pleat_ring(0.122, 0.120, cx=s * 0.066, cy=0.004, amp=0.0052, freq=12, front_pleats=0.008, phase=s * 0.2, n=42)),
+  (0.72, saree_pleat_ring(0.122, 0.118, cx=s * 0.064, cy=0.004, amp=0.0048, freq=12, front_pleats=0.007, phase=s * 0.1, n=42)),
+  (0.86, ring(0.118, 0.110, cx=s * 0.060, cy=0.004, n=42))
+], segs=42) | mat("saree_terracotta", color=(0.74, 0.30, 0.16), roughness=0.68) | smooth(angle=45, weighted=true)
+
+thigh_L = make_thigh(1)
+thigh_R = make_thigh(-1)
+
+def make_shin(s) = union([
+  # Flared ochre-gold zari hem border at ankle
+  loft([
+    (0.068, saree_pleat_ring(0.116, 0.114, cx=s * 0.068, cy=0.006, amp=0.0038, freq=12, front_pleats=0.005, phase=s * 0.3, n=42)),
+    (0.114, saree_pleat_ring(0.113, 0.112, cx=s * 0.068, cy=0.006, amp=0.0038, freq=12, front_pleats=0.005, phase=s * 0.3, n=42))
+  ], segs=42) | mat("saree_ochre", color=(0.82, 0.56, 0.18), roughness=0.46, metallic=0.22),
+  # Flared overlapping terracotta lower saree skirt panel
+  loft([
+    (0.108, saree_pleat_ring(0.113, 0.112, cx=s * 0.068, cy=0.006, amp=0.0040, freq=12, front_pleats=0.006, phase=s * 0.3, n=42)),
+    (0.230, saree_pleat_ring(0.112, 0.112, cx=s * 0.068, cy=0.006, amp=0.0044, freq=12, front_pleats=0.007, phase=s * 0.3, n=42)),
+    (0.355, saree_pleat_ring(0.115, 0.115, cx=s * 0.068, cy=0.005, amp=0.0048, freq=12, front_pleats=0.007, phase=s * 0.3, n=42)),
+    (0.465, saree_pleat_ring(0.118, 0.118, cx=s * 0.068, cy=0.004, amp=0.0048, freq=12, front_pleats=0.007, phase=s * 0.3, n=42))
+  ], segs=42) | mat("saree_terracotta", color=(0.74, 0.30, 0.16), roughness=0.68),
+  # Fine gold zari pin-stripe near bottom hem
+  loft([
+    (0.075, ring(0.119, 0.117, cx=s * 0.068, cy=0.006, n=38)),
+    (0.083, ring(0.119, 0.117, cx=s * 0.068, cy=0.006, n=38))
+  ], segs=38) | mat("zari_gold", color=(0.88, 0.68, 0.24), roughness=0.30, metallic=0.68)
+]) | smooth(angle=45, weighted=true)
+
+shin_L_mesh = make_shin(1)
+shin_R_mesh = make_shin(-1)
+
+def make_sandal(s) = union([
+  loft([
+    (0.000, ring(0.043, 0.110, cx=s * 0.092, cy=-0.036, n=32)),
+    (0.014, ring(0.042, 0.109, cx=s * 0.092, cy=-0.036, n=32))
+  ], segs=32) | mat("leather_brown", color=(0.24, 0.14, 0.08), roughness=0.45),
+  loft([
+    (0.012, ring(0.036, 0.042, cx=s * 0.092, cy=0.022, n=24)),
+    (0.022, ring(0.034, 0.040, cx=s * 0.092, cy=0.022, n=24))
+  ], segs=24) | mat("leather_brown", color=(0.22, 0.12, 0.07), roughness=0.45),
+  loft([
+    (0.013, ring(0.036, 0.084, cx=s * 0.092, cy=-0.025, n=28)),
+    (0.036, ring(0.036, 0.055, cx=s * 0.092, cy=-0.005, n=28)),
+    (0.078, ring(0.036, 0.038, cx=s * 0.092, cy=0.008, n=28))
+  ], segs=28) | mat("skin_meera", color=(0.54, 0.35, 0.24), roughness=0.56),
+  sphere(0.0082, segs=12) | scale(0.95, 1.25, 0.72) | move(s * 0.092 - s * 0.020, -0.106, 0.020) | mat("skin_meera", color=(0.54, 0.35, 0.24), roughness=0.56),
+  sphere(0.0068, segs=10) | scale(0.90, 1.25, 0.70) | move(s * 0.092 - s * 0.005, -0.109, 0.019) | mat("skin_meera", color=(0.54, 0.35, 0.24), roughness=0.56),
+  sphere(0.0062, segs=10) | scale(0.88, 1.20, 0.68) | move(s * 0.092 + s * 0.008, -0.106, 0.0185) | mat("skin_meera", color=(0.54, 0.35, 0.24), roughness=0.56),
+  sphere(0.0056, segs=10) | scale(0.85, 1.15, 0.65) | move(s * 0.092 + s * 0.019, -0.100, 0.018) | mat("skin_meera", color=(0.54, 0.35, 0.24), roughness=0.56),
+  sphere(0.0048, segs=10) | scale(0.82, 1.05, 0.62) | move(s * 0.092 + s * 0.029, -0.092, 0.0175) | mat("skin_meera", color=(0.54, 0.35, 0.24), roughness=0.56),
+  sweep(ribbon_prof(0.010, 0.003, 0.001), bezier([(s * 0.092 - 0.040, -0.072, 0.014), (s * 0.092, -0.076, 0.036), (s * 0.092 + 0.040, -0.072, 0.014)], segs=14)) | mat("leather_brown", color=(0.24, 0.14, 0.08), roughness=0.42),
+  sweep(ribbon_prof(0.008, 0.003, 0.001), bezier([(s * 0.092 - 0.038, -0.028, 0.016), (s * 0.092, -0.036, 0.052), (s * 0.092 + 0.038, -0.028, 0.016)], segs=14)) | mat("leather_brown", color=(0.24, 0.14, 0.08), roughness=0.42),
+  box(0.007, 0.009, 0.009, at=(s * 0.092 + s * 0.036, -0.028, 0.032)) | bevel("all", 0.0015, segs=2) | mat("zari_gold", color=(0.90, 0.70, 0.24), roughness=0.22, metallic=0.88)
+]) | smooth(angle=40, weighted=true)
+
+shoe_L = make_sandal(1)
+shoe_R = make_sandal(-1)
+
+# ========================
+# NESTED JOINT HIERARCHY (exact 11 required groups & pivots)
+# ========================
+group("hips", ["saree_waist", "saree_waist_pleats", "saree_waist_border", "saree_waist_zari"], pivot=(0, 0, 0.86))
+group("hips/torso", ["blouse_body", "blouse_trim", "saree_pallu", "saree_pallu_border"], pivot=(0, 0, 0.92))
+group("hips/torso/head", ["neck", "head_skull", "nose", "eyebrows", "eyelids", "eyes_white", "eyes_iris", "eyes_pupil", "eyes_catchlight", "lips", "bindi", "ears", "earrings", "hair", "hair_bun", "hair_pin"], pivot=(0, 0, 1.38))
+group("hips/torso/arm_L", ["upper_arm_L"], pivot=(0.185, 0, 1.33))
+group("hips/torso/arm_L/forearm_L", ["forearm_mesh_L", "bangles_L"], pivot=(0.20, 0, 1.08))
+group("hips/torso/arm_R", ["upper_arm_R"], pivot=(-0.185, 0, 1.33))
+group("hips/torso/arm_R/forearm_R", ["forearm_mesh_R", "bangles_R"], pivot=(-0.20, 0, 1.08))
+group("hips/leg_L", ["thigh_L"], pivot=(0.09, 0, 0.86))
+group("hips/leg_L/shin_L", ["shin_L_mesh", "shoe_L"], pivot=(0.09, 0, 0.46))
+group("hips/leg_R", ["thigh_R"], pivot=(-0.09, 0, 0.86))
+group("hips/leg_R/shin_R", ["shin_R_mesh", "shoe_R"], pivot=(-0.09, 0, 0.46))

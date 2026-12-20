@@ -1,0 +1,184 @@
+# Daniel (from legacy Rohan) — Blocky Roblox R15 Field Reporter
+# Coordinates: meters, Z-up, standing on z=0, facing -Y, left=+X
+# Style: Bevelled boxes, flat-colour plastic (all materials prefixed rbx_), decal-style face
+
+# ========================
+# HIPS (dark cargo pelvis + olive web belt + gunmetal buckle)
+# ========================
+pelvis = box(0.54, 0.27, 0.14, at=(0, 0, 0.95))
+  | bevel("all", 0.018, segs=2)
+  | mat("rbx_cargo_dark", color=(0.14, 0.15, 0.14), roughness=0.52)
+
+belt = box(0.556, 0.286, 0.044, at=(0, 0, 0.985))
+  | bevel("all", 0.008, segs=2)
+  | mat("rbx_webbing_olive", color=(0.20, 0.22, 0.18), roughness=0.52)
+
+belt_buckle = box(0.088, 0.024, 0.052, at=(0, -0.144, 0.985))
+  | bevel("all", 0.006, segs=2)
+  | mat("rbx_buckle_gunmetal", color=(0.30, 0.31, 0.33), metallic=0.35, roughness=0.34)
+
+# ========================
+# TORSO (chambray shirt + open-front olive utility vest + pockets + lanyard & press badge)
+# ========================
+upper_torso = box(0.54, 0.27, 0.46, at=(0, 0, 1.25))
+  | bevel("all", 0.018, segs=2)
+  | mat("rbx_shirt_chambray", color=(0.48, 0.60, 0.72), roughness=0.44)
+
+shirt_buttons = union([
+  cyl(0.011, 0.014, segs=12, axis=y, at=(0, -0.138, 1.40)),
+  cyl(0.011, 0.014, segs=12, axis=y, at=(0, -0.138, 1.31)),
+  cyl(0.011, 0.014, segs=12, axis=y, at=(0, -0.138, 1.22)),
+  cyl(0.011, 0.014, segs=12, axis=y, at=(0, -0.138, 1.13))
+]) | mat("rbx_badge_white", color=(0.95, 0.95, 0.96), roughness=0.35)
+
+# Open-front slate-olive reporter utility vest (revealing chambray shirt & buttons)
+_vest_front_L = box(0.185, 0.032, 0.450, at=(0.188, -0.132, 1.242)) | bevel("all", 0.010, segs=2)
+_vest_front_R = box(0.185, 0.032, 0.450, at=(-0.188, -0.132, 1.242)) | bevel("all", 0.010, segs=2)
+_vest_side_L = box(0.030, 0.292, 0.450, at=(0.270, 0.0, 1.242)) | bevel("all", 0.008, segs=2)
+_vest_side_R = box(0.030, 0.292, 0.450, at=(-0.270, 0.0, 1.242)) | bevel("all", 0.008, segs=2)
+_vest_back = box(0.568, 0.032, 0.450, at=(0.0, 0.132, 1.242)) | bevel("all", 0.010, segs=2)
+reporter_vest = union([_vest_front_L, _vest_front_R, _vest_side_L, _vest_side_R, _vest_back])
+  | mat("rbx_vest_olive", color=(0.24, 0.29, 0.22), roughness=0.50)
+
+# Chunky blocky utility pockets & flaps on front and back of vest
+vest_pockets = union([
+  # Chest pocket R (with pens inside on right chest)
+  box(0.118, 0.026, 0.110, at=(-0.188, -0.152, 1.325)) | bevel("all", 0.006, segs=2),
+  box(0.124, 0.032, 0.030, at=(-0.188, -0.154, 1.372)) | bevel("all", 0.005, segs=2),
+  # Lower front pockets L & R
+  box(0.128, 0.028, 0.126, at=(0.188, -0.153, 1.118)) | bevel("all", 0.006, segs=2),
+  box(0.134, 0.034, 0.032, at=(0.188, -0.155, 1.172)) | bevel("all", 0.005, segs=2),
+  box(0.128, 0.028, 0.126, at=(-0.188, -0.153, 1.118)) | bevel("all", 0.006, segs=2),
+  box(0.134, 0.034, 0.032, at=(-0.188, -0.155, 1.172)) | bevel("all", 0.005, segs=2),
+  # Rear field pouch
+  box(0.320, 0.028, 0.118, at=(0.0, 0.153, 1.128)) | bevel("all", 0.006, segs=2),
+  box(0.330, 0.034, 0.032, at=(0.0, 0.155, 1.180)) | bevel("all", 0.005, segs=2)
+]) | mat("rbx_vest_pocket", color=(0.19, 0.24, 0.17), roughness=0.52)
+
+# Red lanyard strap + red header stripe on press badge
+_lanyard_L = tube([(0.055, 0.02, 1.482), (0.115, -0.095, 1.480), (0.160, -0.156, 1.382)], r=0.011)
+_lanyard_R = tube([(-0.055, 0.02, 1.482), (-0.015, -0.125, 1.478), (0.155, -0.156, 1.382)], r=0.011)
+_badge_stripe = box(0.098, 0.018, 0.028, at=(0.160, -0.156, 1.360)) | bevel("all", 0.003, segs=1)
+lanyard_red = union([_lanyard_L, _lanyard_R, _badge_stripe])
+  | mat("rbx_badge_red", color=(0.78, 0.13, 0.15), roughness=0.38)
+
+# White press credential card on left chest
+press_badge = box(0.102, 0.015, 0.126, at=(0.160, -0.155, 1.308))
+  | bevel("all", 0.004, segs=2)
+  | mat("rbx_badge_white", color=(0.96, 0.96, 0.97), roughness=0.34)
+
+# Pocket pens sticking out of right chest pocket (gunmetal accents)
+vest_pens = union([
+  cyl(0.008, 0.058, segs=10, at=(-0.155, -0.152, 1.402)),
+  cyl(0.008, 0.050, segs=10, at=(-0.135, -0.152, 1.398))
+]) | mat("rbx_buckle_gunmetal", color=(0.24, 0.26, 0.30), metallic=0.45, roughness=0.30)
+
+# ========================
+# HEAD (bevelled Roblox block head, decal-style eyes/brows/smile, blocky dark hair)
+# ========================
+neck = cyl(0.08, 0.06, segs=20, z0=1.47)
+  | mat("rbx_skin_daniel", color=(0.60, 0.41, 0.30), roughness=0.45)
+
+head_block = box(0.40, 0.36, 0.36, at=(0, 0, 1.71))
+  | bevel("all", 0.08, segs=4)
+  | mat("rbx_skin_daniel", color=(0.60, 0.41, 0.30), roughness=0.45)
+
+eyes = union([
+  cyl(0.022, 0.016, segs=16, axis=y, at=(0.07, -0.178, 1.74)),
+  cyl(0.022, 0.016, segs=16, axis=y, at=(-0.07, -0.178, 1.74))
+]) | mat("rbx_face_black", color=(0.05, 0.05, 0.05), roughness=0.28)
+
+eyebrows = union([
+  box(0.062, 0.014, 0.016) | bevel("all", 0.004, segs=1) | rot(0, -6, 0) | move(0.070, -0.178, 1.792),
+  box(0.062, 0.014, 0.016) | bevel("all", 0.004, segs=1) | rot(0, 6, 0) | move(-0.070, -0.178, 1.792)
+]) | mat("rbx_hair_daniel", color=(0.10, 0.08, 0.06), roughness=0.48)
+
+smile = tube([(-0.07, -0.181, 1.65), (0, -0.181, 1.62), (0.07, -0.181, 1.65)], r=0.008)
+  | mat("rbx_face_black", color=(0.05, 0.05, 0.05), roughness=0.28)
+
+# Blocky cropped field-reporter hair with slight swept fringe & sideburns
+_hair_top = box(0.428, 0.392, 0.118, at=(0, 0.012, 1.872)) | bevel("all", 0.040, segs=3)
+_hair_back = box(0.420, 0.118, 0.250, at=(0, 0.146, 1.748)) | bevel("all", 0.032, segs=2)
+_hair_side_L = box(0.048, 0.140, 0.180, at=(0.186, 0.068, 1.786)) | bevel("all", 0.016, segs=2)
+_hair_side_R = box(0.048, 0.140, 0.180, at=(-0.186, 0.068, 1.786)) | bevel("all", 0.016, segs=2)
+_hair_fringe = box(0.310, 0.086, 0.068) | bevel("all", 0.020, segs=2) | rot(0, -6, 0) | move(0.035, -0.146, 1.858)
+hair_block = union([_hair_top, _hair_back, _hair_side_L, _hair_side_R, _hair_fringe])
+  | mat("rbx_hair_daniel", color=(0.10, 0.08, 0.06), roughness=0.50)
+
+# ========================
+# ARMS & FOREARMS (rolled chambray short sleeves at ±0.43, exposed skin forearms, wristwatch on L)
+# ========================
+upper_arm_L = union([
+  box(0.25, 0.25, 0.30, at=(0.43, 0, 1.32)) | bevel("all", 0.018, segs=2),
+  box(0.270, 0.270, 0.056, at=(0.43, 0, 1.198)) | bevel("all", 0.012, segs=2)
+]) | mat("rbx_shirt_chambray", color=(0.48, 0.60, 0.72), roughness=0.44)
+
+lower_arm_L = box(0.25, 0.25, 0.18, at=(0.43, 0, 1.08))
+  | bevel("all", 0.016, segs=2)
+  | mat("rbx_skin_daniel", color=(0.60, 0.41, 0.30), roughness=0.45)
+
+hand_L = box(0.24, 0.24, 0.10, at=(0.43, 0, 0.94))
+  | bevel("all", 0.016, segs=2)
+  | mat("rbx_skin_daniel", color=(0.60, 0.41, 0.30), roughness=0.45)
+
+wristwatch_L = union([
+  box(0.264, 0.264, 0.036, at=(0.43, 0, 1.005)) | bevel("all", 0.008, segs=2),
+  cyl(0.036, 0.018, segs=16, axis=x, at=(0.562, 0, 1.005))
+]) | mat("rbx_buckle_gunmetal", color=(0.24, 0.26, 0.28), metallic=0.45, roughness=0.32)
+
+upper_arm_R = union([
+  box(0.25, 0.25, 0.30, at=(-0.43, 0, 1.32)) | bevel("all", 0.018, segs=2),
+  box(0.270, 0.270, 0.056, at=(-0.43, 0, 1.198)) | bevel("all", 0.012, segs=2)
+]) | mat("rbx_shirt_chambray", color=(0.48, 0.60, 0.72), roughness=0.44)
+
+lower_arm_R = box(0.25, 0.25, 0.18, at=(-0.43, 0, 1.08))
+  | bevel("all", 0.016, segs=2)
+  | mat("rbx_skin_daniel", color=(0.60, 0.41, 0.30), roughness=0.45)
+
+hand_R = box(0.24, 0.24, 0.10, at=(-0.43, 0, 0.94))
+  | bevel("all", 0.016, segs=2)
+  | mat("rbx_skin_daniel", color=(0.60, 0.41, 0.30), roughness=0.45)
+
+# ========================
+# LEGS & SHINS (dark cargo trousers with side pockets + brown field boots)
+# ========================
+upper_leg_L = union([
+  box(0.25, 0.26, 0.46, at=(0.135, 0, 0.70)) | bevel("all", 0.018, segs=2),
+  box(0.032, 0.155, 0.165, at=(0.266, 0.0, 0.680)) | bevel("all", 0.008, segs=2)
+]) | mat("rbx_cargo_dark", color=(0.14, 0.15, 0.14), roughness=0.52)
+
+lower_leg_L = box(0.25, 0.26, 0.44, at=(0.135, 0, 0.27))
+  | bevel("all", 0.018, segs=2)
+  | mat("rbx_cargo_dark", color=(0.14, 0.15, 0.14), roughness=0.52)
+
+foot_L = box(0.26, 0.30, 0.08, at=(0.135, -0.02, 0.04))
+  | bevel("all", 0.014, segs=2)
+  | mat("rbx_boot_brown", color=(0.19, 0.13, 0.09), roughness=0.48)
+
+upper_leg_R = union([
+  box(0.25, 0.26, 0.46, at=(-0.135, 0, 0.70)) | bevel("all", 0.018, segs=2),
+  box(0.032, 0.155, 0.165, at=(-0.266, 0.0, 0.680)) | bevel("all", 0.008, segs=2)
+]) | mat("rbx_cargo_dark", color=(0.14, 0.15, 0.14), roughness=0.52)
+
+lower_leg_R = box(0.25, 0.26, 0.44, at=(-0.135, 0, 0.27))
+  | bevel("all", 0.018, segs=2)
+  | mat("rbx_cargo_dark", color=(0.14, 0.15, 0.14), roughness=0.52)
+
+foot_R = box(0.26, 0.30, 0.08, at=(-0.135, -0.02, 0.04))
+  | bevel("all", 0.014, segs=2)
+  | mat("rbx_boot_brown", color=(0.19, 0.13, 0.09), roughness=0.48)
+
+# ========================
+# NESTED JOINT HIERARCHY (exact 11 required groups & pivots)
+# ========================
+group("hips", ["pelvis", "belt", "belt_buckle"], pivot=(0, 0, 0.92))
+group("hips/torso", ["upper_torso", "shirt_buttons", "reporter_vest", "vest_pockets", "lanyard_red", "press_badge", "vest_pens"], pivot=(0, 0, 0.98))
+group("hips/torso/head", ["neck", "head_block", "eyes", "eyebrows", "smile", "hair_block"], pivot=(0, 0, 1.48))
+group("hips/torso/arm_L", ["upper_arm_L"], pivot=(0.43, 0, 1.42))
+group("hips/torso/arm_L/forearm_L", ["lower_arm_L", "hand_L", "wristwatch_L"], pivot=(0.43, 0, 1.15))
+group("hips/torso/arm_R", ["upper_arm_R"], pivot=(-0.43, 0, 1.42))
+group("hips/torso/arm_R/forearm_R", ["lower_arm_R", "hand_R"], pivot=(-0.43, 0, 1.15))
+group("hips/leg_L", ["upper_leg_L"], pivot=(0.135, 0, 0.92))
+group("hips/leg_L/shin_L", ["lower_leg_L", "foot_L"], pivot=(0.135, 0, 0.50))
+group("hips/leg_R", ["upper_leg_R"], pivot=(-0.135, 0, 0.92))
+group("hips/leg_R/shin_R", ["lower_leg_R", "foot_R"], pivot=(-0.135, 0, 0.50))

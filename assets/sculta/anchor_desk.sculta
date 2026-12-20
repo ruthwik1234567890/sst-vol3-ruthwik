@@ -1,0 +1,178 @@
+# Broadcast News Anchor Desk (~3.0m wide, front facing -Y / glTF +Z, grounded at z0=0)
+# Articulated/identifiable group: broadcast_accent
+
+# Helper to build smooth crescent polygon for curved desk tiers
+def _arc_poly(rx_out, ry_out, rx_in, ry_in, n=48) = [
+  (rx_out * cos(pi * (0.16 + 0.68 * i / (n - 1))), -ry_out * sin(pi * (0.16 + 0.68 * i / (n - 1))))
+  for i in range(n)
+] + [
+  (rx_in * cos(pi * (0.84 - 0.68 * i / (n - 1))), -ry_in * sin(pi * (0.84 - 0.68 * i / (n - 1))))
+  for i in range(n)
+]
+
+# Helper for angle along the front arc (0..1)
+def _arc_ang(u) = pi * (0.17 + 0.66 * u)
+
+# ========================
+# MULTI-TIER CRESCENT PLINTH & TOE-KICK LED
+# ========================
+plinth_lower = extrude2d(_arc_poly(1.48, 0.82, 1.00, 0.40, 48), 0.0, 0.032)
+  | bevel("top_rim", 0.006, segs=2)
+  | mat("plinth_dark", color=(0.14, 0.16, 0.19), metallic=0.70, roughness=0.34)
+  | smooth(angle=34, weighted=true)
+
+toekick_led = extrude2d(_arc_poly(1.465, 0.808, 1.425, 0.770, 48), 0.032, 0.048)
+  | mat("toekick_amber", color=(0.96, 0.60, 0.18), emissive=(0.95, 0.56, 0.14), emissive_strength=1.25, roughness=0.25)
+  | smooth(angle=36, weighted=true)
+
+plinth_upper = extrude2d(_arc_poly(1.53, 0.87, 1.01, 0.41, 48), 0.048, 0.095)
+  | bevel("all", 0.008, segs=2)
+  | mat("aluminum_brushed", color=(0.74, 0.76, 0.79), metallic=0.86, roughness=0.26)
+  | smooth(angle=34, weighted=true)
+
+# ========================
+# ARCHITECTURAL BACKING CORE + RIBBED SMOKED-GLASS FASCIA + MULLIONS
+# ========================
+# Recessed dark studio-chassis core behind the smoked glass so ribs read with depth
+desk_inner_core = extrude2d(_arc_poly(1.41, 0.76, 1.05, 0.44, 48), 0.095, 0.735)
+  | mat("core_dark", color=(0.07, 0.09, 0.12), metallic=0.35, roughness=0.42)
+  | smooth(angle=35, weighted=true)
+
+# Outer curved smoked-glass front fascia (NO transmission! alpha=0.45)
+desk_front_glass = extrude2d(_arc_poly(1.48, 0.835, 1.455, 0.810, 48), 0.095, 0.735)
+  | mat("smoked_glass", color=(0.08, 0.12, 0.17), alpha=0.45, metallic=0.25, roughness=0.10)
+  | smooth(angle=38, weighted=true)
+
+# Subtle vertical frosted glass ribs along the front fascia curve (61 fine ribs)
+def _glass_rib(i) = (
+  box(0.014, 0.016, 0.52, at=(0, 0, 0))
+  | bevel("vertical", 0.003, segs=2)
+  | rot(0, 0, (_arc_ang(i / 60) - pi / 2) * 180 / pi)
+  | move(1.482 * cos(_arc_ang(i / 60)), -0.837 * sin(_arc_ang(i / 60)), 0.365)
+)
+fascia_glass_ribs = union([_glass_rib(i) for i in range(61)])
+  | mat("ribbed_glass", color=(0.14, 0.20, 0.27), alpha=0.48, metallic=0.25, roughness=0.12)
+  | smooth(angle=38, weighted=true)
+
+# Brushed aluminum vertical mullions + horizontal mid-rail + top/bottom trim channels
+def _mullion(i) = (
+  box(0.026, 0.036, 0.64, at=(0, 0, 0))
+  | bevel("all", 0.004, segs=2)
+  | rot(0, 0, (_arc_ang(i / 10) - pi / 2) * 180 / pi)
+  | move(1.488 * cos(_arc_ang(i / 10)), -0.844 * sin(_arc_ang(i / 10)), 0.415)
+)
+fascia_mullions = union(
+  [_mullion(i) for i in range(11)] +
+  [
+    extrude2d(_arc_poly(1.505, 0.858, 1.445, 0.798, 64), 0.618, 0.640),
+    extrude2d(_arc_poly(1.505, 0.858, 1.445, 0.798, 64), 0.688, 0.712)
+  ]
+) | mat("aluminum_brushed", color=(0.74, 0.76, 0.79), metallic=0.86, roughness=0.26) | smooth(angle=34, weighted=true)
+
+# Broadcast glowing amber front curve light strip (grouped as broadcast_accent!)
+amber_trim = extrude2d(_arc_poly(1.508, 0.862, 1.452, 0.806, 48), 0.642, 0.686)
+  | mat("amber_accent", color=(0.98, 0.60, 0.16), emissive=(0.96, 0.56, 0.14), emissive_strength=1.5, roughness=0.25)
+  | smooth(angle=38, weighted=true)
+
+group("broadcast_accent", ["amber_trim"], pivot=(0, -0.82, 0.66))
+
+# Under-counter dark steel structural lip
+counter_subframe = extrude2d(_arc_poly(1.51, 0.865, 0.96, 0.36, 48), 0.712, 0.740)
+  | mat("plinth_dark", color=(0.14, 0.16, 0.19), metallic=0.70, roughness=0.34)
+  | smooth(angle=34, weighted=true)
+
+# ========================
+# BEVELED LAYERED DESKTOP & CABLE GROMMETS
+# ========================
+desk_top = extrude2d(_arc_poly(1.57, 0.91, 0.92, 0.32, 48), 0.740, 0.792)
+  | bevel("top_rim", 0.009, segs=2)
+  | mat("desk_surface", color=(0.13, 0.15, 0.18), metallic=0.38, roughness=0.20)
+  | smooth(angle=34, weighted=true)
+
+desk_edge_trim = extrude2d(_arc_poly(1.582, 0.922, 1.535, 0.875, 64), 0.746, 0.786)
+  | mat("aluminum_brushed", color=(0.74, 0.76, 0.79), metallic=0.86, roughness=0.26)
+  | smooth(angle=34, weighted=true)
+
+# Recessed brushed-aluminum cable grommets along anchor desktop
+def _grommet(x, y) = union([
+  pipe(0.036, 0.025, 0.010, segs=32, at=(x, y, 0.795)),
+  cyl(0.024, 0.006, segs=28, at=(x, y, 0.793))
+])
+cable_grommets = union([
+  _grommet(-0.62, -0.52),
+  _grommet(0.0, -0.60),
+  _grommet(0.62, -0.52)
+]) | mat("aluminum_brushed", color=(0.74, 0.76, 0.79), metallic=0.86, roughness=0.26) | smooth(angle=38, weighted=true)
+
+# ========================
+# DUAL ARTICULATED DESK MONITORS (facing anchor on +Y side)
+# ========================
+def _make_monitor(cx) = union([
+  # Weighted beveled base
+  box(0.115, 0.095, 0.014, at=(cx, -0.45, 0.799)) | bevel("all", 0.004, segs=2),
+  # Curved / angled riser arm + pivot knuckle
+  box(0.028, 0.024, 0.115) | rot(-14, 0, 0) | move(cx, -0.468, 0.858),
+  cyl(0.018, 0.036, segs=24, axis=x, at=(cx, -0.482, 0.918)),
+  # Beveled monitor outer frame
+  box(0.38, 0.018, 0.23, at=(0, 0, 0)) | bevel("all", 0.005, segs=2) | rot(-18, 0, 0) | move(cx, -0.47, 0.945),
+  # Rear electronics hump with cooling vent ribs
+  box(0.24, 0.016, 0.13, at=(0, 0, 0)) | bevel("all", 0.004, segs=1) | rot(-18, 0, 0) | move(cx, -0.484, 0.945),
+  union([box(0.18, 0.006, 0.006, at=(0, 0, 0)) | rot(-18, 0, 0) | move(cx, -0.493, 0.915 + i * 0.015) for i in range(5)])
+])
+
+monitors = union([_make_monitor(-0.48), _make_monitor(0.48)])
+  | mat("monitor_frame", color=(0.10, 0.11, 0.12), metallic=0.48, roughness=0.32)
+  | smooth(angle=34, weighted=true)
+
+monitor_screens = union([
+  box(0.35, 0.006, 0.20, at=(0, 0, 0)) | rot(-18, 0, 0) | move(-0.48, -0.460, 0.945),
+  box(0.35, 0.006, 0.20, at=(0, 0, 0)) | rot(-18, 0, 0) | move(0.48, -0.460, 0.945)
+]) | mat("monitor_screen", color=(0.10, 0.20, 0.34), emissive=(0.10, 0.24, 0.44), emissive_strength=0.85, roughness=0.14)
+
+# ========================
+# DUAL GOOSENECK CONDENSER MICROPHONES
+# ========================
+def _make_mic(cx) = union([
+  # Weighted beveled desktop base
+  box(0.056, 0.072, 0.018, at=(cx, -0.56, 0.801)) | bevel("all", 0.004, segs=2),
+  # Base collar ferrule
+  cyl(0.012, 0.018, segs=24, at=(cx, -0.555, 0.816)),
+  # Smooth articulated gooseneck boom
+  tube([(cx, -0.555, 0.822), (cx, -0.54, 0.885), (cx, -0.505, 0.955), (cx, -0.455, 1.005)], r=0.0055),
+  # Condenser shock-mount rings + capsule neck
+  torus(0.014, 0.0022, segs=36, rings=12) | rot(72, 0, 0) | move(cx, -0.448, 1.010),
+  torus(0.014, 0.0020, segs=36, rings=12) | rot(72, 0, 0) | move(cx, -0.436, 1.016),
+  cyl(0.011, 0.028, segs=32) | rot(-58, 0, 0) | move(cx, -0.438, 1.015),
+  # Perforated mesh capsule head (layered grille rings)
+  sphere(0.0155, segs=32) | scale(0.92, 1.35, 0.92) | move(cx, -0.422, 1.024),
+  torus(0.0135, 0.0014, segs=32, rings=8) | rot(72, 0, 0) | move(cx, -0.424, 1.023),
+  torus(0.0120, 0.0014, segs=32, rings=8) | rot(72, 0, 0) | move(cx, -0.417, 1.027)
+])
+
+microphones = union([_make_mic(-0.22), _make_mic(0.22)])
+  | mat("mic_dark", color=(0.12, 0.12, 0.14), metallic=0.72, roughness=0.30)
+  | smooth(angle=38, weighted=true)
+
+mic_mute_leds = union([
+  cyl(0.005, 0.004, segs=18, at=(-0.22, -0.538, 0.811)),
+  cyl(0.005, 0.004, segs=18, at=(0.22, -0.538, 0.811))
+]) | mat("mic_led_red", color=(0.92, 0.14, 0.14), emissive=(0.88, 0.10, 0.10), emissive_strength=1.2, roughness=0.22)
+
+# ========================
+# ANCHOR SCRIPT TABLET & PEN TRAY
+# ========================
+tablet_body = union([
+  box(0.24, 0.17, 0.009, at=(0, 0, 0)) | bevel("all", 0.003, segs=2) | rot(-16, 0, 0) | move(0.0, -0.44, 0.822),
+  # Integrated kickstand at rear
+  box(0.12, 0.008, 0.06, at=(0, 0, 0)) | rot(26, 0, 0) | move(0.0, -0.49, 0.816)
+]) | mat("aluminum_brushed", color=(0.74, 0.76, 0.79), metallic=0.86, roughness=0.26) | smooth(angle=34, weighted=true)
+
+tablet_screen = box(0.218, 0.150, 0.004, at=(0, 0, 0)) | rot(-16, 0, 0) | move(0.0, -0.438, 0.826)
+  | mat("tablet_glow", color=(0.82, 0.88, 0.96), emissive=(0.55, 0.65, 0.82), emissive_strength=0.45, roughness=0.14)
+
+# Sleek aluminum pen tray + executive pen on right side of desk center
+pen_tray = union([
+  box(0.18, 0.048, 0.010, at=(0.22, -0.40, 0.797)) | bevel("all", 0.003, segs=2),
+  cyl(0.0052, 0.135, segs=20, axis=x, at=(0.22, -0.40, 0.806)),
+  cone(0.0052, 0.001, 0.018, segs=20) | rot(0, 90, 0) | move(0.296, -0.40, 0.806)
+]) | mat("pen_metal", color=(0.28, 0.30, 0.34), metallic=0.88, roughness=0.24) | smooth(angle=38, weighted=true)

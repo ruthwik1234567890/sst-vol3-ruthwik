@@ -1,0 +1,428 @@
+# Heavy Industrial Bulldozer (~3.6m long, facing -Y / glTF +Z, grounded at z0=0)
+# Articulated groups: blade_assembly, exhaust_flap, beacon_rotor
+
+# ========================
+# UNDERCARRIAGE & TRACKS
+# ========================
+# Track centerlines at x = ±0.84, front idler y = -0.92, rear drive sprocket y = 1.12
+# Outer height spans z = 0.00 to 0.56 (grounded cleanly on grouser tips at z0=0)
+
+def _bevel_grouser(x, y, z, rx=0) = (
+  union([
+    box(0.46, 0.058, 0.022, at=(0, 0, 0)) | bevel("all", 0.006, segs=1),
+    box(0.46, 0.018, 0.022, at=(0, -0.012, 0.018)),
+    box(0.46, 0.014, 0.018, at=(0, 0.018, 0.014))
+  ]) | rot(rx, 0, 0) | move(x, y, z)
+)
+
+# Continuous track loop around each side: 15 top + 15 bottom + 4 front arc + 4 rear arc = 38 cleats/side
+def _track_cleats_side(s) = union(
+  [_bevel_grouser(s * 0.84, -0.84 + i * 0.135, 0.562, 0) for i in range(15)] +
+  [_bevel_grouser(s * 0.84, -0.84 + i * 0.135, 0.032, 180) for i in range(15)] +
+  [_bevel_grouser(s * 0.84, -0.92 - 0.255 * cos((a - 1.5) * 0.52), 0.295 + 0.255 * sin((a - 1.5) * 0.52), -90 + (a - 1.5) * 30) for a in range(4)] +
+  [_bevel_grouser(s * 0.84, 1.12 + 0.255 * cos((a - 1.5) * 0.52), 0.295 + 0.255 * sin((a - 1.5) * 0.52), 90 - (a - 1.5) * 30) for a in range(4)]
+)
+
+track_cleats = union([_track_cleats_side(1), _track_cleats_side(-1)])
+  | mat("track_grouser", color=(0.09, 0.09, 0.10), roughness=0.80, metallic=0.35)
+  | smooth(angle=30, weighted=true)
+
+# Inner track rubber/chain belt frame (slightly recessed behind cleats)
+def _track_belt_side(s) = union([
+  box(0.40, 2.04, 0.50, at=(s * 0.84, 0.10, 0.28)) | bevel("all", 0.035, segs=2),
+  cyl(0.245, 0.40, segs=36, axis=x, at=(s * 0.84, -0.92, 0.28)),
+  cyl(0.245, 0.40, segs=36, axis=x, at=(s * 0.84, 1.12, 0.28))
+])
+
+track_belts = union([_track_belt_side(1), _track_belt_side(-1)])
+  | mat("track_dark", color=(0.11, 0.11, 0.12), roughness=0.76, metallic=0.22)
+  | smooth(angle=38, weighted=true)
+
+# Heavy outer & inner steel track roller frame beams + rock guards + bolt plates
+def _track_frame_side(s) = union([
+  box(0.08, 2.08, 0.17, at=(s * 1.04, 0.10, 0.25)) | bevel("all", 0.015, segs=2),
+  box(0.08, 2.08, 0.17, at=(s * 0.64, 0.10, 0.25)) | bevel("all", 0.015, segs=2),
+  box(0.46, 1.72, 0.055, at=(s * 0.84, 0.10, 0.36)) | bevel("all", 0.01, segs=1),
+  # Front & rear guard plates
+  box(0.06, 0.28, 0.22, at=(s * 1.06, -0.68, 0.25)) | bevel("all", 0.01, segs=1),
+  box(0.06, 0.28, 0.22, at=(s * 1.06, 0.88, 0.25)) | bevel("all", 0.01, segs=1),
+  # Side tensioner housing
+  cyl(0.065, 0.22, segs=20, axis=y, at=(s * 1.07, -0.45, 0.25)),
+  # Bolt plates along outer track beam
+  box(0.025, 0.12, 0.11, at=(s * 1.085, -0.25, 0.25)),
+  box(0.025, 0.12, 0.11, at=(s * 1.085, 0.15, 0.25)),
+  box(0.025, 0.12, 0.11, at=(s * 1.085, 0.55, 0.25))
+])
+
+track_frames = union([_track_frame_side(1), _track_frame_side(-1)])
+  | mat("chassis_dark", color=(0.14, 0.14, 0.16), roughness=0.62, metallic=0.45)
+  | smooth(angle=32, weighted=true)
+
+# Toothed rear drive sprockets using gear(...)
+def _drive_sprocket(s) = union([
+  gear(18, module=0.026, h=0.075, bore=0.08) | rot(0, 90, 0) | move(s * 1.02, 1.12, 0.28),
+  gear(18, module=0.026, h=0.075, bore=0.08) | rot(0, 90, 0) | move(s * 0.66, 1.12, 0.28),
+  cyl(0.11, 0.44, segs=28, axis=x, at=(s * 0.84, 1.12, 0.28)),
+  cyl(0.065, 0.50, segs=20, axis=x, at=(s * 0.84, 1.12, 0.28))
+])
+
+drive_sprockets = union([_drive_sprocket(1), _drive_sprocket(-1)])
+  | mat("sprocket_steel", color=(0.24, 0.25, 0.27), roughness=0.38, metallic=0.78)
+  | smooth(angle=30, weighted=true)
+
+# Front idler wheels + 6 lower track rollers + 2 upper carrier rollers per side
+def _rollers_side(s) = union(
+  [
+    # Front idler wheel + hub + rim flanges
+    cyl(0.22, 0.10, segs=36, axis=x, at=(s * 1.01, -0.92, 0.28)),
+    cyl(0.22, 0.10, segs=36, axis=x, at=(s * 0.67, -0.92, 0.28)),
+    cyl(0.105, 0.48, segs=24, axis=x, at=(s * 0.84, -0.92, 0.28))
+  ] +
+  # 6 lower track rollers
+  [cyl(0.095, 0.46, segs=24, axis=x, at=(s * 0.84, -0.62 + i * 0.29, 0.145)) for i in range(6)] +
+  # 2 upper carrier rollers
+  [cyl(0.065, 0.44, segs=20, axis=x, at=(s * 0.84, -0.22 + i * 0.64, 0.465)) for i in range(2)]
+)
+
+track_rollers = union([_rollers_side(1), _rollers_side(-1)])
+  | mat("roller_steel", color=(0.19, 0.20, 0.22), roughness=0.44, metallic=0.70)
+  | smooth(angle=36, weighted=true)
+
+# Outer hex bolts along track beams (detail accent)
+frame_bolts = union(
+  [cyl(0.012, 0.022, segs=6, axis=x, at=(1.095, -0.62 + i * 0.25, 0.29)) for i in range(6)] +
+  [cyl(0.012, 0.022, segs=6, axis=x, at=(-1.095, -0.62 + i * 0.25, 0.29)) for i in range(6)] +
+  [cyl(0.012, 0.022, segs=6, axis=x, at=(1.095, -0.62 + i * 0.25, 0.21)) for i in range(6)] +
+  [cyl(0.012, 0.022, segs=6, axis=x, at=(-1.095, -0.62 + i * 0.25, 0.21)) for i in range(6)]
+) | mat("bolt_steel", color=(0.56, 0.58, 0.61), metallic=0.88, roughness=0.28)
+
+# ========================
+# CHASSIS & ENGINE BAY
+# ========================
+chassis_tub = union([
+  box(1.24, 2.28, 0.34, at=(0, 0.14, 0.48)) | bevel("all", 0.03, segs=2),
+  # Cross axle beam tying left & right track frames
+  cyl(0.095, 2.08, segs=24, axis=x, at=(0, 0.52, 0.34)),
+  cyl(0.08, 1.98, segs=24, axis=x, at=(0, -0.35, 0.34)),
+  # Trunnion mounts for blade push arms
+  box(0.16, 0.22, 0.18, at=(0.68, -0.55, 0.45)) | bevel("all", 0.015, segs=2),
+  box(0.16, 0.22, 0.18, at=(-0.68, -0.55, 0.45)) | bevel("all", 0.015, segs=2),
+  cyl(0.052, 0.22, segs=20, axis=x, at=(0.68, -0.55, 0.45)),
+  cyl(0.052, 0.22, segs=20, axis=x, at=(-0.68, -0.55, 0.45))
+]) | mat("chassis_dark", color=(0.14, 0.14, 0.16), roughness=0.62, metallic=0.45) | smooth(angle=34, weighted=true)
+
+# Caterpillar yellow main hull, sloped industrial nose & curved track fenders
+def _track_fender(s) = union([
+  box(0.36, 1.88, 0.055, at=(s * 0.78, 0.12, 0.71)) | bevel("all", 0.016, segs=2),
+  # Sloped front & rear mudguard lips
+  box(0.36, 0.34, 0.050) | rot(32, 0, 0) | move(s * 0.78, -0.92, 0.63) | bevel("all", 0.012, segs=2),
+  box(0.36, 0.34, 0.050) | rot(-28, 0, 0) | move(s * 0.78, 1.12, 0.64) | bevel("all", 0.012, segs=2),
+  # Outer fender edge lip
+  box(0.032, 1.86, 0.095, at=(s * 0.96, 0.12, 0.685)) | bevel("all", 0.008, segs=1)
+])
+
+body_main = union([
+  loft([
+    (0.62, [(-0.62, -1.04), (0.62, -1.04), (0.62, 1.32), (-0.62, 1.32)]),
+    (0.96, [(-0.60, -1.10), (0.60, -1.10), (0.61, 1.32), (-0.61, 1.32)]),
+    (1.24, [(-0.56, -1.06), (0.56, -1.06), (0.59, 1.30), (-0.59, 1.30)]),
+    (1.38, [(-0.48, -0.92), (0.48, -0.92), (0.55, 1.22), (-0.55, 1.22)])
+  ], segs=36),
+  # Curved steel fenders/mudguards overhanging the crawler tracks
+  _track_fender(1),
+  _track_fender(-1),
+  # Side engine bay bolted inspection hatch frames
+  box(0.036, 0.54, 0.44, at=(0.595, -0.45, 0.98)) | bevel("all", 0.012, segs=2),
+  box(0.036, 0.54, 0.44, at=(-0.595, -0.45, 0.98)) | bevel("all", 0.012, segs=2),
+  box(0.032, 0.36, 0.34, at=(0.595, 0.02, 0.95)) | bevel("all", 0.010, segs=2),
+  box(0.032, 0.36, 0.34, at=(-0.595, 0.02, 0.95)) | bevel("all", 0.010, segs=2)
+]) | mat("cat_yellow", color=(0.90, 0.65, 0.08), roughness=0.35, metallic=0.18) | smooth(angle=36, weighted=true)
+
+# Perimeter hex bolts on engine inspection hatches
+hatch_bolts = union(
+  [cyl(0.009, 0.018, segs=6, axis=x, at=(0.618, -0.68 + i * 0.115, 1.16)) for i in range(5)] +
+  [cyl(0.009, 0.018, segs=6, axis=x, at=(0.618, -0.68 + i * 0.115, 0.80)) for i in range(5)] +
+  [cyl(0.009, 0.018, segs=6, axis=x, at=(-0.618, -0.68 + i * 0.115, 1.16)) for i in range(5)] +
+  [cyl(0.009, 0.018, segs=6, axis=x, at=(-0.618, -0.68 + i * 0.115, 0.80)) for i in range(5)]
+) | mat("bolt_steel", color=(0.56, 0.58, 0.61), metallic=0.88, roughness=0.28)
+
+# Sloped armored dark engine hood top deck + air intake pre-cleaner
+engine_hood = union([
+  loft([
+    (1.34, [(-0.46, -0.96), (0.46, -0.96), (0.46, 0.14), (-0.46, 0.14)]),
+    (1.44, [(-0.40, -0.84), (0.40, -0.84), (0.42, 0.12), (-0.42, 0.12)]),
+    (1.48, [(-0.36, -0.78), (0.36, -0.78), (0.38, 0.10), (-0.38, 0.10)])
+  ], segs=28),
+  # Air intake dome / pre-cleaner on left side of hood
+  cyl(0.075, 0.16, segs=28, at=(-0.28, -0.36, 1.54)),
+  cyl(0.11, 0.055, segs=28, at=(-0.28, -0.36, 1.63)) | bevel("all", 0.012, segs=2)
+]) | mat("armor_dark", color=(0.13, 0.14, 0.15), roughness=0.54, metallic=0.30) | smooth(angle=36, weighted=true)
+
+# Heavy braided hydraulic hoses sweeping from radiator nose manifold to blade lift cylinders
+hydraulic_hoses = union([
+  tube([(0.34, -1.04, 1.06), (0.44, -1.16, 1.12), (0.50, -1.24, 1.02), (0.48, -1.12, 0.92)], r=0.018),
+  tube([(0.28, -1.04, 1.02), (0.38, -1.14, 1.07), (0.46, -1.20, 0.98), (0.46, -1.08, 0.90)], r=0.014),
+  tube([(-0.34, -1.04, 1.06), (-0.44, -1.16, 1.12), (-0.50, -1.24, 1.02), (-0.48, -1.12, 0.92)], r=0.018),
+  tube([(-0.28, -1.04, 1.02), (-0.38, -1.14, 1.07), (-0.46, -1.20, 0.98), (-0.46, -1.08, 0.90)], r=0.014)
+]) | mat("track_dark", color=(0.11, 0.11, 0.12), roughness=0.76, metallic=0.22) | smooth(angle=40, weighted=true)
+
+# Side engine louver slats (recessed visual stacks on both sides)
+engine_louvers = union(
+  [box(0.030, 0.40, 0.020) | rot(0, 18, 0) | move(0.605, -0.45, 0.85 + i * 0.046) for i in range(6)] +
+  [box(0.030, 0.40, 0.020) | rot(0, -18, 0) | move(-0.605, -0.45, 0.85 + i * 0.046) for i in range(6)]
+) | mat("grille_steel", color=(0.20, 0.21, 0.23), metallic=0.68, roughness=0.38)
+
+# Multi-slat steel radiator grille with surround frame & perimeter bolts
+_grille_frame = union([
+  box(0.96, 0.06, 0.055, at=(0, -1.07, 1.24)) | bevel("all", 0.008, segs=1),
+  box(0.96, 0.06, 0.055, at=(0, -1.07, 0.68)) | bevel("all", 0.008, segs=1),
+  box(0.06, 0.06, 0.56, at=(0.45, -1.07, 0.96)) | bevel("all", 0.008, segs=1),
+  box(0.06, 0.06, 0.56, at=(-0.45, -1.07, 0.96)) | bevel("all", 0.008, segs=1),
+  box(0.035, 0.045, 0.52, at=(0, -1.075, 0.96))
+])
+_grille_slats = union([box(0.84, 0.045, 0.028, at=(0, -1.08, 0.74 + i * 0.058)) for i in range(8)])
+_grille_bolts = union(
+  [cyl(0.011, 0.02, segs=6, axis=y, at=(-0.40 + i * 0.16, -1.105, 1.24)) for i in range(6)] +
+  [cyl(0.011, 0.02, segs=6, axis=y, at=(-0.40 + i * 0.16, -1.105, 0.68)) for i in range(6)]
+)
+radiator_grille = union([_grille_frame, _grille_slats, _grille_bolts])
+  | mat("grille_steel", color=(0.20, 0.21, 0.23), metallic=0.68, roughness=0.38)
+  | smooth(angle=30, weighted=true)
+
+# Deep cylindrical front work headlights with parabolic reflectors & protective wire cages
+def _headlight_housing(s) = union([
+  # Mounting bracket stalk
+  box(0.055, 0.09, 0.06, at=(s * 0.44, -1.04, 1.24)) | bevel("all", 0.008, segs=1),
+  # Deep cylindrical lamp bucket
+  cyl(0.072, 0.115, segs=32, axis=y, at=(s * 0.44, -1.08, 1.24)),
+  # Hollow front bezel rim surrounding recessed reflector
+  pipe(0.076, 0.056, 0.036, segs=32) | rot(90, 0, 0) | move(s * 0.44, -1.132, 1.24),
+  # Protective circular wire cage & crossbars
+  torus(0.074, 0.006, segs=28, rings=8) | rot(90, 0, 0) | move(s * 0.44, -1.158, 1.24),
+  box(0.15, 0.010, 0.010, at=(s * 0.44, -1.158, 1.24)),
+  box(0.010, 0.010, 0.15, at=(s * 0.44, -1.158, 1.24))
+])
+headlight_housings = union([_headlight_housing(1), _headlight_housing(-1)])
+  | mat("rollcage_dark", color=(0.10, 0.10, 0.11), metallic=0.72, roughness=0.38)
+  | smooth(angle=36, weighted=true)
+
+headlight_reflectors = union([
+  cone(0.055, 0.020, 0.042, segs=28) | rot(-90, 0, 0) | move(0.44, -1.112, 1.24),
+  cone(0.055, 0.020, 0.042, segs=28) | rot(-90, 0, 0) | move(-0.44, -1.112, 1.24)
+]) | mat("chrome_rod", color=(0.82, 0.84, 0.87), metallic=0.96, roughness=0.14) | smooth(angle=42, weighted=true)
+
+headlight_lenses = union([
+  cyl(0.036, 0.016, segs=24, axis=y, at=(0.44, -1.126, 1.24)),
+  cyl(0.036, 0.016, segs=24, axis=y, at=(-0.44, -1.126, 1.24))
+]) | mat("headlight_glow", color=(0.98, 0.96, 0.88), emissive=(1.0, 0.95, 0.80), emissive_strength=1.6, roughness=0.12)
+
+# Vertical exhaust muffler + perforated heat shield + articulated flap
+_ex_tip = cyl(0.052, 0.14, segs=24) | rot(-20, 0, 0) | move(0.34, -0.50, 2.02)
+_heat_shield = union([
+  pipe(0.095, 0.084, 0.42, segs=28, at=(0.34, -0.52, 1.66)),
+  torus(0.096, 0.008, segs=28, rings=10) | move(0.34, -0.52, 1.84),
+  torus(0.096, 0.008, segs=28, rings=10) | move(0.34, -0.52, 1.48)
+])
+exhaust_stack = union([
+  cyl(0.058, 0.66, segs=28, at=(0.34, -0.52, 1.69)),
+  cyl(0.082, 0.34, segs=28, at=(0.34, -0.52, 1.65)),
+  _heat_shield,
+  _ex_tip
+]) | mat("exhaust_dark", color=(0.12, 0.12, 0.13), metallic=0.72, roughness=0.44) | smooth(angle=38, weighted=true)
+
+exhaust_flap_cap = union([
+  cyl(0.060, 0.016, segs=24, at=(0.34, -0.50, 2.09)),
+  box(0.018, 0.065, 0.024, at=(0.34, -0.555, 2.095)),
+  cyl(0.012, 0.052, segs=12, axis=x, at=(0.34, -0.55, 2.08))
+]) | mat("exhaust_flap_metal", color=(0.30, 0.31, 0.33), metallic=0.82, roughness=0.34) | smooth(angle=35, weighted=true)
+
+group("exhaust_flap", ["exhaust_flap_cap"], pivot=(0.34, -0.50, 2.08))
+
+# ========================
+# ROPS CABIN & INTERIOR
+# ========================
+# Interior operator seat, dashboard & twin control levers
+cab_interior = union([
+  # Floor mat
+  box(1.02, 0.92, 0.05, at=(0, 0.62, 1.35)),
+  # Seat base, cushion, backrest & headrest
+  cyl(0.11, 0.16, segs=18, at=(0, 0.78, 1.44)),
+  box(0.42, 0.38, 0.09, at=(0, 0.76, 1.54)) | bevel("all", 0.02, segs=2),
+  box(0.40, 0.09, 0.44, at=(0, 0.94, 1.78)) | bevel("all", 0.02, segs=2),
+  box(0.24, 0.08, 0.14, at=(0, 0.94, 2.05)) | bevel("all", 0.015, segs=2),
+  # Front dashboard console
+  box(0.84, 0.24, 0.28, at=(0, 0.28, 1.50)) | bevel("all", 0.02, segs=2),
+  # Twin joystick control levers
+  cyl(0.014, 0.24, segs=12) | rot(-18, 0, 0) | move(-0.26, 0.56, 1.62),
+  sphere(0.028, segs=14) | move(-0.26, 0.52, 1.73),
+  cyl(0.014, 0.24, segs=12) | rot(-18, 0, 0) | move(0.26, 0.56, 1.62),
+  sphere(0.028, segs=14) | move(0.26, 0.52, 1.73)
+]) | mat("cab_interior", color=(0.14, 0.14, 0.16), roughness=0.72, metallic=0.12) | smooth(angle=35, weighted=true)
+
+# Framed non-transmissive cab glass (alpha=0.38)
+cab_glass = box(1.04, 0.92, 0.80, at=(0, 0.62, 1.76))
+  | bevel("all", 0.018, segs=2)
+  | mat("cab_glass", color=(0.18, 0.26, 0.30), alpha=0.38, roughness=0.10, metallic=0.25)
+  | smooth(angle=35, weighted=true)
+
+# Angled ROPS steel roll-cage pillars, window mullions, windshield wiper, mirrors, steps & grab rails
+_pillar_fl = box(0.072, 0.072, 0.96) | rot(-6, 0, 0) | move(0.55, 0.15, 1.78)
+_pillar_fr = box(0.072, 0.072, 0.96) | rot(-6, 0, 0) | move(-0.55, 0.15, 1.78)
+_pillar_bl = box(0.080, 0.080, 0.94, at=(0.55, 1.10, 1.78))
+_pillar_br = box(0.080, 0.080, 0.94, at=(-0.55, 1.10, 1.78))
+_side_mullion_l = box(0.042, 0.048, 0.86, at=(0.545, 0.62, 1.78))
+_side_mullion_r = box(0.042, 0.048, 0.86, at=(-0.545, 0.62, 1.78))
+_top_rails = union([
+  box(1.18, 0.075, 0.068, at=(0, 0.15, 2.22)),
+  box(1.18, 0.075, 0.068, at=(0, 1.10, 2.22)),
+  box(0.075, 1.02, 0.068, at=(0.55, 0.62, 2.22)),
+  box(0.075, 1.02, 0.068, at=(-0.55, 0.62, 2.22))
+])
+# Windshield wiper
+_wiper = union([
+  box(0.016, 0.016, 0.42) | rot(0, -18, 0) | move(0.08, 0.10, 1.82),
+  box(0.014, 0.018, 0.34) | rot(0, -18, 0) | move(0.04, 0.095, 1.84)
+])
+# Side mirrors
+def _side_mirror(s) = union([
+  tube([(s * 0.56, 0.24, 1.98), (s * 0.72, 0.18, 1.98), (s * 0.72, 0.18, 1.76)], r=0.012),
+  box(0.028, 0.11, 0.22, at=(s * 0.74, 0.17, 1.87)) | bevel("all", 0.006, segs=1)
+])
+# Cab access steps & grab rails
+def _cab_steps(s) = union([
+  box(0.14, 0.28, 0.026, at=(s * 0.72, 0.36, 0.92)),
+  box(0.14, 0.28, 0.026, at=(s * 0.72, 0.36, 1.16)),
+  box(0.022, 0.022, 0.54, at=(s * 0.78, 0.23, 1.08)),
+  box(0.022, 0.022, 0.54, at=(s * 0.78, 0.49, 1.08)),
+  tube([(s * 0.58, 0.20, 1.38), (s * 0.68, 0.20, 1.46), (s * 0.68, 0.20, 1.92), (s * 0.58, 0.20, 1.98)], r=0.016)
+])
+
+cab_cage = union([
+  _pillar_fl, _pillar_fr, _pillar_bl, _pillar_br,
+  _side_mullion_l, _side_mullion_r, _top_rails,
+  _wiper, _side_mirror(1), _side_mirror(-1),
+  _cab_steps(1), _cab_steps(-1)
+]) | mat("rollcage_dark", color=(0.10, 0.10, 0.11), metallic=0.68, roughness=0.40) | smooth(angle=32, weighted=true)
+
+# Yellow cab roof with bevels & dual front/rear roof work lights
+cab_roof = union([
+  box(1.28, 1.18, 0.10, at=(0, 0.62, 2.26)) | bevel("all", 0.030, segs=3),
+  box(1.08, 0.98, 0.048, at=(0, 0.62, 2.318)) | bevel("all", 0.014, segs=2),
+  # Front visor overhang lip
+  box(1.24, 0.18, 0.042) | rot(-14, 0, 0) | move(0, 0.01, 2.245) | bevel("all", 0.01, segs=1),
+  # Front & rear roof work light pods
+  box(0.14, 0.075, 0.08, at=(0.44, 0.03, 2.215)) | bevel("all", 0.01, segs=1),
+  box(0.14, 0.075, 0.08, at=(-0.44, 0.03, 2.215)) | bevel("all", 0.01, segs=1),
+  box(0.14, 0.075, 0.08, at=(0.44, 1.21, 2.215)) | bevel("all", 0.01, segs=1),
+  box(0.14, 0.075, 0.08, at=(-0.44, 1.21, 2.215)) | bevel("all", 0.01, segs=1)
+]) | mat("cat_yellow", color=(0.90, 0.65, 0.08), roughness=0.35, metallic=0.18) | smooth(angle=36, weighted=true)
+
+roof_worklight_lenses = union([
+  box(0.10, 0.016, 0.048, at=(0.44, -0.012, 2.215)),
+  box(0.10, 0.016, 0.048, at=(-0.44, -0.012, 2.215))
+]) | mat("headlight_glow", color=(0.98, 0.96, 0.88), emissive=(1.0, 0.95, 0.80), emissive_strength=1.6, roughness=0.12)
+
+# Amber strobe beacon base + articulated beacon_rotor + translucent dome
+beacon_base = cyl(0.068, 0.042, segs=24, at=(0, 0.62, 2.345))
+  | mat("chassis_dark", color=(0.14, 0.14, 0.16), roughness=0.62, metallic=0.45)
+
+beacon_rotor_core = union([
+  cyl(0.036, 0.065, segs=20, at=(0, 0.62, 2.40)),
+  box(0.022, 0.060, 0.055, at=(0.024, 0.62, 2.405))
+]) | mat("amber_beacon_glow", color=(1.0, 0.62, 0.08), emissive=(1.0, 0.56, 0.05), emissive_strength=2.2, roughness=0.18)
+
+group("beacon_rotor", ["beacon_rotor_core"], pivot=(0, 0.62, 2.34))
+
+beacon_dome = union([
+  cyl(0.056, 0.092, segs=24, at=(0, 0.62, 2.408)),
+  sphere(0.056, segs=24) | scale(1.0, 1.0, 0.6) | move(0, 0.62, 2.454)
+]) | mat("beacon_amber_glass", color=(0.96, 0.52, 0.06), alpha=0.48, roughness=0.10, metallic=0.25) | smooth(angle=40, weighted=true)
+
+# ========================
+# REAR COUNTERWEIGHT & MULTI-SHANK RIPPER
+# ========================
+counterweight = union([
+  box(1.36, 0.34, 0.58, at=(0, 1.38, 0.86)) | bevel("all", 0.035, segs=2),
+  box(0.92, 0.08, 0.22, at=(0, 1.56, 0.86)) | bevel("all", 0.015, segs=2),
+  # Rear tow hitch pin block
+  box(0.24, 0.14, 0.14, at=(0, 1.58, 0.58)) | bevel("all", 0.01, segs=1),
+  cyl(0.026, 0.20, segs=16, at=(0, 1.62, 0.58))
+]) | mat("cat_yellow", color=(0.90, 0.65, 0.08), roughness=0.36, metallic=0.16) | smooth(angle=34, weighted=true)
+
+# Multi-shank hydraulic ripper (3 curved teeth + mounting bar + hydraulic cylinders)
+def _ripper_shank(cx) = union([
+  box(0.068, 0.12, 0.56) | rot(22, 0, 0) | move(cx, 1.72, 0.39),
+  box(0.080, 0.18, 0.12) | rot(42, 0, 0) | move(cx, 1.79, 0.14) | bevel("all", 0.01, segs=1)
+])
+
+ripper_assembly = union([
+  box(1.24, 0.18, 0.18, at=(0, 1.72, 0.60)) | bevel("all", 0.018, segs=2),
+  box(0.10, 0.34, 0.16, at=(0.46, 1.56, 0.58)),
+  box(0.10, 0.34, 0.16, at=(-0.46, 1.56, 0.58)),
+  cyl(0.042, 0.42, segs=18) | rot(58, 0, 0) | move(0.32, 1.56, 0.80),
+  cyl(0.042, 0.42, segs=18) | rot(58, 0, 0) | move(-0.32, 1.56, 0.80),
+  _ripper_shank(-0.44),
+  _ripper_shank(0.0),
+  _ripper_shank(0.44)
+]) | mat("hydraulic_steel", color=(0.24, 0.25, 0.27), metallic=0.78, roughness=0.34) | smooth(angle=32, weighted=true)
+
+# ========================
+# ARTICULATED BLADE ASSEMBLY (pivot at (0, -0.55, 0.45))
+# ========================
+# Curved heavy moldboard + side wing plates
+blade_shield = union([
+  loft([
+    (0.02, [(-1.20, -1.78), (1.20, -1.78), (1.20, -1.66), (-1.20, -1.66)]),
+    (0.28, [(-1.22, -1.64), (1.22, -1.64), (1.22, -1.52), (-1.22, -1.52)]),
+    (0.60, [(-1.22, -1.61), (1.22, -1.61), (1.22, -1.49), (-1.22, -1.49)]),
+    (0.92, [(-1.20, -1.71), (1.20, -1.71), (1.20, -1.58), (-1.20, -1.58)]),
+    (1.06, [(-1.18, -1.82), (1.18, -1.82), (1.18, -1.70), (-1.18, -1.70)])
+  ], segs=24),
+  # Angled side cheek plates
+  box(0.055, 0.30, 1.00, at=(1.20, -1.68, 0.54)) | bevel("all", 0.01, segs=1),
+  box(0.055, 0.30, 1.00, at=(-1.20, -1.68, 0.54)) | bevel("all", 0.01, segs=1),
+  # Vertical rear reinforcement ribs (7 ribs across back)
+  union([box(0.045, 0.13, 0.78, at=(-0.96 + i * 0.32, -1.49, 0.50)) | bevel("all", 0.008, segs=1) for i in range(7)]),
+  # Horizontal rear box stiffener beams
+  box(2.36, 0.12, 0.11, at=(0, -1.44, 0.24)) | bevel("all", 0.01, segs=1),
+  box(2.36, 0.12, 0.11, at=(0, -1.44, 0.78)) | bevel("all", 0.01, segs=1)
+]) | mat("blade_yellow", color=(0.86, 0.60, 0.07), roughness=0.40, metallic=0.26) | smooth(angle=30, weighted=true)
+
+# Bolted replaceable steel cutting edge + side end-bits
+_cutting_bolts = union([cyl(0.014, 0.028, segs=6, axis=y, at=(-1.04 + i * 0.26, -1.825, 0.055)) for i in range(9)])
+blade_cutting_edge = union([
+  box(2.44, 0.14, 0.095, at=(0, -1.75, 0.05)) | bevel("all", 0.014, segs=2),
+  box(0.14, 0.18, 0.20, at=(1.21, -1.76, 0.12)) | bevel("all", 0.012, segs=1),
+  box(0.14, 0.18, 0.20, at=(-1.21, -1.76, 0.12)) | bevel("all", 0.012, segs=1),
+  _cutting_bolts
+]) | mat("blade_steel", color=(0.38, 0.39, 0.42), metallic=0.86, roughness=0.30) | smooth(angle=30, weighted=true)
+
+# Heavy boxed push arms + diagonal brace struts + lift/tilt hydraulic barrels
+_arm_l = loft([
+  (0.38, [(0.62, -0.58), (0.76, -0.58), (0.76, -0.48), (0.62, -0.48)]),
+  (0.24, [(0.76, -1.52), (0.92, -1.52), (0.92, -1.38), (0.76, -1.38)])
+], segs=16)
+_arm_r = loft([
+  (0.38, [(-0.76, -0.58), (-0.62, -0.58), (-0.62, -0.48), (-0.76, -0.48)]),
+  (0.24, [(-0.92, -1.52), (-0.76, -1.52), (-0.76, -1.38), (-0.92, -1.38)])
+], segs=16)
+_brace_l = box(0.055, 0.68, 0.055) | rot(0, 0, -28) | move(0.68, -1.18, 0.36)
+_brace_r = box(0.055, 0.68, 0.055) | rot(0, 0, 28) | move(-0.68, -1.18, 0.36)
+_hyd_barrel_l = cyl(0.052, 0.46, segs=24, axis=y, at=(0.48, -1.10, 0.90))
+_hyd_barrel_r = cyl(0.052, 0.46, segs=24, axis=y, at=(-0.48, -1.10, 0.90))
+_clevis_l = box(0.09, 0.14, 0.12, at=(0.48, -1.44, 0.84)) | bevel("all", 0.01, segs=1)
+_clevis_r = box(0.09, 0.14, 0.12, at=(-0.48, -1.44, 0.84)) | bevel("all", 0.01, segs=1)
+
+blade_arms = union([_arm_l, _arm_r, _brace_l, _brace_r, _hyd_barrel_l, _hyd_barrel_r, _clevis_l, _clevis_r])
+  | mat("hydraulic_steel", color=(0.24, 0.25, 0.27), metallic=0.78, roughness=0.34)
+  | smooth(angle=34, weighted=true)
+
+# Polished chrome hydraulic piston rods
+blade_rods = union([
+  cyl(0.028, 0.36, segs=24, axis=y, at=(0.48, -1.32, 0.90)),
+  cyl(0.028, 0.36, segs=24, axis=y, at=(-0.48, -1.32, 0.90)),
+  cyl(0.022, 0.30, segs=20) | rot(48, 0, 0) | move(0.74, -1.38, 0.56),
+  cyl(0.022, 0.30, segs=20) | rot(48, 0, 0) | move(-0.74, -1.38, 0.56)
+]) | mat("chrome_rod", color=(0.82, 0.84, 0.87), metallic=0.96, roughness=0.14) | smooth(angle=42, weighted=true)
+
+group("blade_assembly", ["blade_shield", "blade_cutting_edge", "blade_arms", "blade_rods"], pivot=(0, -0.55, 0.45))

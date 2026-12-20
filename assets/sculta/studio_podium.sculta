@@ -1,0 +1,126 @@
+# Broadcast Studio Podium / Lectern (grounded z0=0, front -Y, width 0.72m, depth 0.56m, height 1.12m)
+# Matches anchor_desk.glb: chamfered brushed-aluminum plinth, curved fluted smoked-glass column (alpha=0.45),
+# vertical metallic mullions, illuminated amber broadcast accent strip (group podium_accent),
+# slanted reading deck with raised paper lip, gooseneck condenser mic on shock mount, and script page.
+
+# --- Helpers ---
+def _arc_crescent(rx_o, ry_o, rx_i, ry_i, n=28) = (
+  [(rx_o * cos(pi * (0.14 + 0.72 * i / (n - 1))), -ry_o * sin(pi * (0.14 + 0.72 * i / (n - 1)))) for i in range(n)] +
+  [(rx_i * cos(pi * (0.86 - 0.72 * i / (n - 1))), -ry_i * sin(pi * (0.86 - 0.72 * i / (n - 1)))) for i in range(n)]
+)
+
+def _round_rect(hx, hy, r, n=10) = (
+  [(hx - r + r * cos(pi * 0.5 * i / (n - 1)), hy - r + r * sin(pi * 0.5 * i / (n - 1))) for i in range(n)] +
+  [(-hx + r - r * sin(pi * 0.5 * i / (n - 1)), hy - r + r * cos(pi * 0.5 * i / (n - 1))) for i in range(n)] +
+  [(-hx + r - r * cos(pi * 0.5 * i / (n - 1)), -hy + r - r * sin(pi * 0.5 * i / (n - 1))) for i in range(n)] +
+  [(hx - r + r * sin(pi * 0.5 * i / (n - 1)), -hy + r - r * cos(pi * 0.5 * i / (n - 1))) for i in range(n)]
+)
+
+# --- 1. Chamfered Brushed-Aluminum Plinth Base (z = 0..0.10) ---
+_plinth_low = extrude2d(_round_rect(0.36, 0.28, 0.045, n=12), 0.000, 0.055) | bevel("all", 0.008, segs=3)
+_plinth_step = extrude2d(_round_rect(0.32, 0.24, 0.036, n=12), 0.052, 0.092) | bevel("all", 0.006, segs=3)
+# Leveling glides underneath corners
+_plinth_bolts = union([
+  cyl(0.011, 0.012, segs=6, at=(-0.29 + i * 0.58, -0.21, 0.058)) for i in range(2)
+] + [
+  cyl(0.011, 0.012, segs=6, at=(-0.29 + i * 0.58, 0.21, 0.058)) for i in range(2)
+])
+podium_plinth = union([_plinth_low, _plinth_step, _plinth_bolts]) | mat("brushed_alu", color=(0.74, 0.76, 0.79), metallic=0.88, roughness=0.24) | smooth(angle=34, weighted=true)
+
+# --- 2. Dark-Anodized Structural Core Column & Vertical Mullions (z = 0.09..1.00) ---
+_core_col = extrude2d(_arc_crescent(0.275, 0.220, 0.140, 0.090, n=32), 0.090, 0.985) | bevel("all", 0.005, segs=2)
+# Side structural pilasters framing glass panel
+_pilaster_L = box(0.055, 0.18, 0.90, at=(-0.265, -0.02, 0.54)) | bevel("all", 0.008, segs=2)
+_pilaster_R = box(0.055, 0.18, 0.90, at=(0.265, -0.02, 0.54)) | bevel("all", 0.008, segs=2)
+# Internal modesty shelf facing speaker (+Y)
+_rear_shelf = box(0.46, 0.18, 0.022, at=(0.0, 0.02, 0.72)) | bevel("all", 0.004, segs=2)
+podium_core = union([_core_col, _pilaster_L, _pilaster_R, _rear_shelf]) | mat("dark_anodized", color=(0.11, 0.12, 0.14), metallic=0.72, roughness=0.34) | smooth(angle=32, weighted=true)
+
+# Brushed-aluminum vertical mullions hugging the curved smoked-glass front + standoff fasteners
+_mullions = union([
+  cyl(0.0085, 0.87, segs=48, at=(
+    0.304 * cos(pi * (0.20 + 0.60 * i / 8)),
+    -0.248 * sin(pi * (0.20 + 0.60 * i / 8)),
+    0.535
+  ))
+  for i in range(9)
+] + [
+  sphere(0.012, segs=18) | move(
+    0.308 * cos(pi * (0.20 + 0.60 * i / 8)),
+    -0.252 * sin(pi * (0.20 + 0.60 * i / 8)),
+    0.22
+  )
+  for i in range(9)
+] + [
+  sphere(0.012, segs=18) | move(
+    0.308 * cos(pi * (0.20 + 0.60 * i / 8)),
+    -0.252 * sin(pi * (0.20 + 0.60 * i / 8)),
+    0.54
+  )
+  for i in range(9)
+] + [
+  sphere(0.012, segs=18) | move(
+    0.308 * cos(pi * (0.20 + 0.60 * i / 8)),
+    -0.252 * sin(pi * (0.20 + 0.60 * i / 8)),
+    0.84
+  )
+  for i in range(9)
+] + [
+  # Upper & lower curved mullion rails
+  extrude2d(_arc_crescent(0.308, 0.254, 0.278, 0.224, n=56), 0.092, 0.122),
+  extrude2d(_arc_crescent(0.308, 0.254, 0.278, 0.224, n=56), 0.960, 0.992)
+])
+podium_mullions = _mullions | mat("brushed_alu", color=(0.74, 0.76, 0.79), metallic=0.88, roughness=0.24) | smooth(angle=36, weighted=true)
+
+# --- 3. Curved Fluted Smoked-Glass Front Panel (alpha=0.45, NO transmission!) ---
+_glass_arc = extrude2d(_arc_crescent(0.298, 0.242, 0.276, 0.222, n=56), 0.120, 0.962)
+_glass_flutes = union([
+  cyl(0.011, 0.838, segs=48, at=(
+    0.294 * cos(pi * (0.22 + 0.56 * i / 20)),
+    -0.238 * sin(pi * (0.22 + 0.56 * i / 20)),
+    0.541
+  ))
+  for i in range(21)
+])
+podium_glass = union([_glass_arc, _glass_flutes]) | mat("smoked_glass", color=(0.12, 0.16, 0.21), alpha=0.45, roughness=0.10, metallic=0.25) | smooth(angle=40, weighted=true)
+
+# --- 4. Illuminated Amber Broadcast Accent Strip (group podium_accent) ---
+_accent_top = extrude2d(_arc_crescent(0.314, 0.260, 0.288, 0.234, n=56), 0.905, 0.935)
+_accent_low = extrude2d(_arc_crescent(0.314, 0.260, 0.288, 0.234, n=56), 0.135, 0.158)
+podium_amber = union([_accent_top, _accent_low]) | mat("amber_accent", color=(0.98, 0.60, 0.16), emissive=(0.98, 0.58, 0.14), emissive_strength=1.8, roughness=0.22) | smooth(angle=40, weighted=true)
+group("podium_accent", ["podium_amber"], pivot=(0, -0.26, 0.92))
+
+# --- 5. Slanted Reading Deck with Raised Paper Lip & Top Trim (z = 0.98..1.12) ---
+_deck_main = extrude2d(_round_rect(0.36, 0.26, 0.030, n=12), -0.018, 0.018) | bevel("all", 0.005, segs=3)
+_deck_lip = box(0.62, 0.018, 0.028, at=(0.0, 0.235, 0.024)) | bevel("all", 0.004, segs=2)
+# Tilt reading deck toward speaker (+Y side slightly lower for natural reading angle)
+reading_deck = union([_deck_main, _deck_lip]) | rot(14, 0, 0) | move(0.0, -0.01, 1.035) | mat("walnut_graphite", color=(0.16, 0.15, 0.15), metallic=0.18, roughness=0.38) | smooth(angle=34, weighted=true)
+
+# Brushed aluminum perimeter trim bezel around reading deck
+deck_bezel = extrude2d(_round_rect(0.368, 0.268, 0.032, n=12), -0.012, 0.012, holes=[_round_rect(0.342, 0.242, 0.024, n=12)]) | rot(14, 0, 0) | move(0.0, -0.01, 1.034) | mat("brushed_alu", color=(0.74, 0.76, 0.79), metallic=0.88, roughness=0.24) | smooth(angle=36, weighted=true)
+
+# --- 6. Slim Gooseneck Condenser Microphone Seated Flush on Tilted Deck ---
+# At y = -0.15, reading deck surface is z ≈ 1.035 - 0.14*sin(14°) + 0.018 ≈ 1.019
+_mic_base = revolve([
+  (0.000, 0.000), (0.042, 0.000), (0.042, 0.012), (0.034, 0.022),
+  (0.022, 0.026), (0.018, 0.034), (0.012, 0.046), (0.000, 0.046)
+], segs=56) | rot(14, 0, 0) | move(-0.16, -0.15, 1.012)
+_mic_goose = tube([
+  (-0.16, -0.156, 1.052),
+  (-0.16, -0.142, 1.150),
+  (-0.13, -0.080, 1.245),
+  (-0.08, -0.020, 1.288),
+  (-0.04, 0.032, 1.295)
+], r=0.0058)
+_mic_capsule = union([
+  cyl(0.013, 0.046, segs=36) | rot(-68, 0, -28) | move(-0.03, 0.048, 1.293),
+  sphere(0.0145, segs=32) | scale(0.9, 1.25, 0.9) | rot(-68, 0, -28) | move(-0.015, 0.068, 1.289)
+])
+podium_mic = union([_mic_base, _mic_goose, _mic_capsule]) | mat("mic_dark", color=(0.12, 0.13, 0.15), metallic=0.72, roughness=0.32) | smooth(angle=40, weighted=true)
+
+# Subtle red live mute ring LED seated on mic base
+mic_led = torus(0.014, 0.0030, segs=32) | rot(14, 0, 0) | move(-0.16, -0.155, 1.038) | mat("amber_accent", color=(0.98, 0.24, 0.18), emissive=(0.98, 0.22, 0.16), emissive_strength=2.0, roughness=0.20)
+
+# --- 7. Clean News Script Page Resting on Deck ---
+_script_sheet = box(0.21, 0.28, 0.004, at=(0.04, 0.01, 0.022)) | bevel("all", 0.001, segs=1) | rot(14, 0, 0) | move(0.0, -0.01, 1.036)
+script_page = _script_sheet | mat("script_paper", color=(0.93, 0.91, 0.87), metallic=0.0, roughness=0.84) | smooth(angle=30, weighted=true)

@@ -1,0 +1,425 @@
+# Rohan — Field Reporter (1.76m) — Pass 2 Anatomical Resculpt
+# Standing upright on z=0, facing -Y (glTF +Z), left=+X, right=-X
+
+def bump(x, c, w) = max(0, 1 - ((x - c) / w) * ((x - c) / w))
+
+def ring(rx, ry, cx=0, cy=0, n=40) = [
+  (cx + rx * cos(2 * pi * i / n), cy + ry * sin(2 * pi * i / n))
+  for i in range(n)
+]
+
+def torso_ring(rx, ry, cy=0, flat_back=0.14, n=48) = [
+  (
+    rx * cos(2 * pi * i / n),
+    cy + ry * sin(2 * pi * i / n) * (1.0 - flat_back * max(0, sin(2 * pi * i / n)))
+  )
+  for i in range(n)
+]
+
+# Parametric anatomical head ring (n=56)
+def head_ring(rx, ry, cy=0, orbit=0, cheek=0, temple=0, brow=0, jaw=0, n=56) = [
+  (
+    (
+      rx
+      + cheek * 0.0085 * max(0, 1 - pow((abs(cos(2*pi*i/n)) - 0.58) / 0.24, 2)) * max(0, -sin(2*pi*i/n))
+      - temple * 0.0055 * max(0, 1 - pow((abs(cos(2*pi*i/n)) - 0.78) / 0.20, 2)) * max(0, 1 - pow((sin(2*pi*i/n) + 0.22) / 0.32, 2))
+      + jaw * 0.0065 * max(0, 1 - pow((abs(cos(2*pi*i/n)) - 0.64) / 0.26, 2)) * max(0, 1 - pow((sin(2*pi*i/n) + 0.15) / 0.42, 2))
+    ) * cos(2 * pi * i / n),
+    cy + (
+      ry
+      - orbit * 0.0115 * max(0, 1 - pow((abs(cos(2*pi*i/n)) - 0.36) / 0.19, 2)) * max(0, -sin(2*pi*i/n))
+      + cheek * 0.0060 * max(0, 1 - pow((abs(cos(2*pi*i/n)) - 0.50) / 0.24, 2)) * max(0, -sin(2*pi*i/n))
+      + brow * 0.0085 * max(0, 1 - pow((abs(cos(2*pi*i/n)) - 0.28) / 0.38, 2)) * max(0, -sin(2*pi*i/n))
+      - jaw * 0.0030 * max(0, sin(2*pi*i/n))
+    ) * sin(2 * pi * i / n)
+  )
+  for i in range(n)
+]
+
+# Closed C-shaped open-front garment ring (creates genuine open vest halves around shirt!)
+def open_garment_ring(rx, ry, cy=0, gap_deg=26, thick=0.010, flat_back=0.14, n_arc=32) = [
+  (
+    rx * cos((-90 + gap_deg + (360 - 2 * gap_deg) * i / n_arc) * pi / 180),
+    cy + ry * sin((-90 + gap_deg + (360 - 2 * gap_deg) * i / n_arc) * pi / 180)
+      * (1.0 - flat_back * max(0, sin((-90 + gap_deg + (360 - 2 * gap_deg) * i / n_arc) * pi / 180)))
+  )
+  for i in range(n_arc + 1)
+] + [
+  (
+    (rx - thick) * cos((-90 + gap_deg + (360 - 2 * gap_deg) * (n_arc - i) / n_arc) * pi / 180),
+    cy + (ry - thick) * sin((-90 + gap_deg + (360 - 2 * gap_deg) * (n_arc - i) / n_arc) * pi / 180)
+      * (1.0 - flat_back * max(0, sin((-90 + gap_deg + (360 - 2 * gap_deg) * (n_arc - i) / n_arc) * pi / 180)))
+  )
+  for i in range(n_arc + 1)
+]
+
+# Relaxed naturally curled 5-finger hand
+def make_relaxed_hand(s, cx, cy, wrist_z, skin_m) = union([
+  loft([
+    (wrist_z - 0.092, ring(0.012, 0.030, cx=cx - s * 0.006, cy=cy - 0.007, n=22)),
+    (wrist_z - 0.054, ring(0.015, 0.034, cx=cx - s * 0.003, cy=cy - 0.005, n=24)),
+    (wrist_z - 0.018, ring(0.020, 0.027, cx=cx - s * 0.001, cy=cy - 0.002, n=22)),
+    (wrist_z + 0.010, ring(0.025, 0.025, cx=cx, cy=cy, n=22))
+  ], segs=24),
+  sweep(
+    ring(0.0078, 0.0072, n=10),
+    bezier([
+      (cx - s * 0.004, cy - 0.022, wrist_z - 0.024),
+      (cx - s * 0.017, cy - 0.039, wrist_z - 0.051),
+      (cx - s * 0.026, cy - 0.046, wrist_z - 0.075)
+    ], segs=10),
+    scale_end=0.70
+  ),
+  sweep(
+    ring(0.0062, 0.0062, n=8),
+    bezier([
+      (cx - s * 0.005, cy - 0.027, wrist_z - 0.088),
+      (cx - s * 0.014, cy - 0.030, wrist_z - 0.119),
+      (cx - s * 0.026, cy - 0.027, wrist_z - 0.142)
+    ], segs=10),
+    scale_end=0.68
+  ),
+  sweep(
+    ring(0.0065, 0.0065, n=8),
+    bezier([
+      (cx - s * 0.006, cy - 0.010, wrist_z - 0.092),
+      (cx - s * 0.018, cy - 0.011, wrist_z - 0.125),
+      (cx - s * 0.032, cy - 0.009, wrist_z - 0.147)
+    ], segs=10),
+    scale_end=0.66
+  ),
+  sweep(
+    ring(0.0060, 0.0060, n=8),
+    bezier([
+      (cx - s * 0.006, cy + 0.008, wrist_z - 0.090),
+      (cx - s * 0.019, cy + 0.008, wrist_z - 0.121),
+      (cx - s * 0.033, cy + 0.007, wrist_z - 0.140)
+    ], segs=10),
+    scale_end=0.65
+  ),
+  sweep(
+    ring(0.0052, 0.0052, n=8),
+    bezier([
+      (cx - s * 0.005, cy + 0.022, wrist_z - 0.084),
+      (cx - s * 0.017, cy + 0.022, wrist_z - 0.109),
+      (cx - s * 0.030, cy + 0.020, wrist_z - 0.124)
+    ], segs=10),
+    scale_end=0.64
+  )
+]) | mat(skin_m, color=(0.60, 0.41, 0.30), roughness=0.55) | smooth(angle=45, weighted=true)
+
+# ========================
+# HIPS (cargo trousers + tactical web belt + loops + cobra buckle)
+# ========================
+pelvis = loft([
+  (0.83, torso_ring(0.162, 0.106, cy=0.005, n=52)),
+  (0.87, torso_ring(0.160, 0.105, cy=0.004, n=52)),
+  (0.91, torso_ring(0.156, 0.101, cy=0.002, n=52)),
+  (0.95, torso_ring(0.152, 0.098, cy=0.0, n=52)),
+  (0.99, torso_ring(0.146, 0.094, cy=0.0, n=52))
+], segs=52) | mat("cargo_dark", color=(0.14, 0.15, 0.14), roughness=0.76) | smooth(angle=45, weighted=true)
+
+belt = loft([
+  (0.934, torso_ring(0.157, 0.103, n=48)),
+  (0.971, torso_ring(0.156, 0.102, n=48))
+], segs=48) | mat("webbing_olive", color=(0.20, 0.22, 0.18), roughness=0.75) | smooth(angle=34, weighted=true)
+
+belt_loops = union([
+  box(0.012, 0.010, 0.044, at=(-0.090, -0.088, 0.952)) | bevel("all", 0.002, segs=2),
+  box(0.012, 0.010, 0.044, at=(0.090, -0.088, 0.952)) | bevel("all", 0.002, segs=2),
+  box(0.010, 0.014, 0.044, at=(-0.154, 0.002, 0.952)) | bevel("all", 0.002, segs=2),
+  box(0.010, 0.014, 0.044, at=(0.154, 0.002, 0.952)) | bevel("all", 0.002, segs=2),
+  box(0.012, 0.010, 0.044, at=(-0.078, 0.090, 0.952)) | bevel("all", 0.002, segs=2),
+  box(0.012, 0.010, 0.044, at=(0.078, 0.090, 0.952)) | bevel("all", 0.002, segs=2)
+]) | mat("cargo_dark", color=(0.12, 0.13, 0.12), roughness=0.78) | smooth(angle=32, weighted=true)
+
+belt_buckle = union([
+  box(0.046, 0.014, 0.036, at=(0, -0.103, 0.952)) | bevel("all", 0.003, segs=2),
+  box(0.056, 0.010, 0.018, at=(0, -0.102, 0.952)) | bevel("all", 0.002, segs=2),
+  box(0.012, 0.016, 0.028, at=(0, -0.105, 0.952)) | bevel("all", 0.002, segs=2)
+]) | mat("buckle_gunmetal", color=(0.28, 0.29, 0.30), metallic=0.78, roughness=0.32) | smooth(angle=30, weighted=true)
+
+# ========================
+# TORSO (sloped shoulders, creased chambray shirt w/ center placket, OPEN-FRONT olive utility vest)
+# ========================
+shirt_body = loft([
+  (0.95, torso_ring(0.148, 0.096, cy=0.002, n=52)),
+  (1.06, torso_ring(0.156, 0.103, cy=0.003, n=52)),
+  (1.16, torso_ring(0.170, 0.110, cy=0.005, n=52)),
+  (1.26, torso_ring(0.180, 0.114, cy=0.006, n=52)),
+  (1.34, torso_ring(0.184, 0.108, cy=0.008, n=52)),
+  # Natural sloped trapezius shoulders (~12 deg)
+  (1.39, torso_ring(0.162, 0.096, cy=0.009, n=52)),
+  (1.43, torso_ring(0.112, 0.076, cy=0.008, n=48)),
+  (1.46, torso_ring(0.068, 0.060, cy=0.004, n=44))
+], segs=52) | mat("shirt_chambray", color=(0.48, 0.60, 0.72), roughness=0.58) | smooth(angle=45, weighted=true)
+
+# Visible front shirt button placket + buttons inside open vest front
+shirt_placket = box(0.024, 0.008, 0.440, at=(0, -0.108, 1.200)) | bevel("all", 0.002, segs=2) | mat("shirt_chambray", color=(0.44, 0.56, 0.68), roughness=0.60) | smooth(angle=34, weighted=true)
+shirt_buttons = union([
+  cyl(0.0042, 0.004, segs=12) | rot(90, 0, 0) | move(0, -0.112, 1.380),
+  cyl(0.0042, 0.004, segs=12) | rot(90, 0, 0) | move(0, -0.114, 1.310),
+  cyl(0.0042, 0.004, segs=12) | rot(90, 0, 0) | move(0, -0.114, 1.240),
+  cyl(0.0042, 0.004, segs=12) | rot(90, 0, 0) | move(0, -0.111, 1.168),
+  cyl(0.0042, 0.004, segs=12) | rot(90, 0, 0) | move(0, -0.106, 1.094),
+  cyl(0.0042, 0.004, segs=12) | rot(90, 0, 0) | move(0, -0.101, 1.020)
+]) | mat("badge_white", color=(0.90, 0.90, 0.88), roughness=0.38) | smooth(angle=32, weighted=true)
+
+_collar_wing = sweep(
+  [(0, -0.005), (0.030, -0.005), (0.032, 0.005), (0, 0.005)],
+  bezier([(0.054, -0.012, 1.474), (0.062, -0.052, 1.454), (0.028, -0.086, 1.424)], segs=20)
+) | mirror("x")
+_collar_band = loft([
+  (1.450, ring(0.061, 0.061, cy=0.002, n=38)),
+  (1.484, ring(0.059, 0.059, cy=0.002, n=38))
+], segs=38)
+shirt_collar = union([_collar_wing, _collar_band]) | mat("shirt_chambray", color=(0.48, 0.60, 0.72), roughness=0.58) | smooth(angle=40, weighted=true)
+
+# OPEN-FRONT unzipped slate-olive reporter utility vest (revealing chambray shirt placket!)
+reporter_vest = loft([
+  (0.92, open_garment_ring(0.165, 0.111, cy=0.002, gap_deg=18, thick=0.011, n_arc=28)),
+  (1.04, open_garment_ring(0.168, 0.113, cy=0.003, gap_deg=18, thick=0.011, n_arc=28)),
+  (1.16, open_garment_ring(0.180, 0.120, cy=0.005, gap_deg=20, thick=0.011, n_arc=28)),
+  (1.28, open_garment_ring(0.191, 0.121, cy=0.006, gap_deg=24, thick=0.011, n_arc=28)),
+  (1.36, open_garment_ring(0.188, 0.114, cy=0.008, gap_deg=30, thick=0.010, n_arc=28)),
+  (1.41, open_garment_ring(0.158, 0.098, cy=0.009, gap_deg=36, thick=0.010, n_arc=28))
+], segs=58) | mat("vest_olive", color=(0.24, 0.29, 0.22), roughness=0.72) | smooth(angle=42, weighted=true)
+
+# Split metal zipper rails along both open vest edges
+vest_zipper = union([
+  box(0.008, 0.009, 0.410, at=(-0.056, -0.112, 1.135)) | bevel("all", 0.0015, segs=2),
+  box(0.008, 0.009, 0.410, at=(0.056, -0.112, 1.135)) | bevel("all", 0.0015, segs=2),
+  box(0.015, 0.013, 0.020, at=(0.056, -0.116, 0.945)) | bevel("all", 0.002, segs=2)
+]) | mat("buckle_gunmetal", color=(0.30, 0.31, 0.32), metallic=0.80, roughness=0.30) | smooth(angle=28, weighted=true)
+
+vest_pockets = union([
+  box(0.066, 0.020, 0.082, at=(-0.102, -0.108, 1.242)) | bevel("all", 0.004, segs=2),
+  box(0.066, 0.018, 0.072, at=(0.102, -0.106, 1.236)) | bevel("all", 0.004, segs=2),
+  box(0.076, 0.024, 0.098, at=(0.104, -0.102, 1.032)) | bevel("all", 0.004, segs=2),
+  box(0.076, 0.024, 0.098, at=(-0.104, -0.102, 1.032)) | bevel("all", 0.004, segs=2),
+  box(0.180, 0.016, 0.088, at=(0, 0.112, 1.045)) | bevel("all", 0.004, segs=2),
+  box(0.070, 0.023, 0.026, at=(-0.102, -0.112, 1.278)) | bevel("all", 0.003, segs=2),
+  box(0.080, 0.027, 0.030, at=(0.104, -0.107, 1.074)) | bevel("all", 0.003, segs=2),
+  box(0.080, 0.027, 0.030, at=(-0.104, -0.107, 1.074)) | bevel("all", 0.003, segs=2),
+  box(0.186, 0.019, 0.026, at=(0, 0.115, 1.084)) | bevel("all", 0.003, segs=2)
+]) | mat("vest_olive_pocket", color=(0.20, 0.25, 0.18), roughness=0.74) | smooth(angle=32, weighted=true)
+
+vest_snaps = union([
+  cyl(0.0045, 0.005, segs=10) | rot(90, 0, 0) | move(-0.102, -0.123, 1.274),
+  cyl(0.0045, 0.005, segs=10) | rot(90, 0, 0) | move(0.104, -0.120, 1.069),
+  cyl(0.0045, 0.005, segs=10) | rot(90, 0, 0) | move(-0.104, -0.120, 1.069),
+  cyl(0.0045, 0.005, segs=10) | rot(90, 0, 0) | move(-0.055, 0.124, 1.080),
+  cyl(0.0045, 0.005, segs=10) | rot(90, 0, 0) | move(0.055, 0.124, 1.080)
+]) | mat("brass_stud", color=(0.74, 0.58, 0.28), metallic=0.82, roughness=0.30) | smooth(angle=30, weighted=true)
+
+vest_pens = union([
+  cyl(0.0040, 0.050, segs=10) | move(-0.086, -0.114, 1.286),
+  cyl(0.0040, 0.046, segs=10) | move(-0.074, -0.114, 1.284)
+]) | mat("buckle_gunmetal", color=(0.18, 0.20, 0.24), metallic=0.72, roughness=0.28) | smooth(angle=30, weighted=true)
+
+lanyard = union([
+  sweep([(-0.005, -0.002), (0.005, -0.002), (0.005, 0.002), (-0.005, 0.002)], bezier([(0.022, 0.060, 1.448), (0.068, 0.015, 1.442), (0.098, -0.074, 1.384), (0.102, -0.118, 1.314)], segs=20)),
+  sweep([(-0.005, -0.002), (0.005, -0.002), (0.005, 0.002), (-0.005, 0.002)], bezier([(-0.022, 0.060, 1.448), (-0.058, 0.010, 1.442), (-0.008, -0.098, 1.388), (0.096, -0.118, 1.314)], segs=20))
+]) | mat("badge_red", color=(0.76, 0.12, 0.14), roughness=0.60) | smooth(angle=36, weighted=true)
+
+press_clip = box(0.016, 0.012, 0.016, at=(0.100, -0.120, 1.306)) | bevel("all", 0.002, segs=2) | mat("buckle_gunmetal", color=(0.35, 0.36, 0.38), metallic=0.85, roughness=0.25) | smooth(angle=28, weighted=true)
+press_badge = box(0.058, 0.009, 0.078, at=(0.100, -0.120, 1.260)) | bevel("all", 0.002, segs=2) | mat("badge_white", color=(0.96, 0.96, 0.97), roughness=0.35) | smooth(angle=32, weighted=true)
+press_stripe = box(0.054, 0.010, 0.016, at=(0.100, -0.121, 1.288)) | mat("badge_red", color=(0.76, 0.12, 0.14), roughness=0.40) | smooth(angle=32, weighted=true)
+press_detail = union([
+  box(0.018, 0.0105, 0.022, at=(0.085, -0.121, 1.261)),
+  box(0.026, 0.0105, 0.005, at=(0.112, -0.121, 1.268)),
+  box(0.026, 0.0105, 0.005, at=(0.112, -0.121, 1.258)),
+  box(0.020, 0.0105, 0.005, at=(0.109, -0.121, 1.248))
+]) | mat("cargo_dark", color=(0.18, 0.20, 0.22), roughness=0.50) | smooth(angle=30, weighted=true)
+
+# ========================
+# HEAD (parametric anatomical male face, n=56, 14 stations, recessed orbits, cheekbones, catchlights)
+# ========================
+neck = loft([
+  (1.440, ring(0.068, 0.060, cy=0.006, n=36)),
+  (1.470, ring(0.056, 0.054, cy=0.004, n=36)),
+  (1.505, ring(0.051, 0.052, cy=0.002, n=36)),
+  (1.545, ring(0.049, 0.052, cy=0.000, n=36)),
+  (1.568, ring(0.050, 0.054, cy=-0.002, n=36))
+], segs=36) | mat("skin_rohan", color=(0.60, 0.41, 0.30), roughness=0.55) | smooth(angle=45, weighted=true)
+
+head_skull = loft([
+  (1.525, head_ring(0.023, 0.028, cy=-0.050, jaw=0.3, n=56)),
+  (1.538, head_ring(0.038, 0.046, cy=-0.038, jaw=0.6, n=56)),
+  (1.554, head_ring(0.052, 0.062, cy=-0.028, jaw=1.0, n=56)),
+  (1.574, head_ring(0.063, 0.073, cy=-0.020, jaw=1.0, n=56)),
+  (1.594, head_ring(0.069, 0.081, cy=-0.013, cheek=0.45, jaw=0.6, n=56)),
+  (1.610, head_ring(0.073, 0.086, cy=-0.008, cheek=1.0, orbit=0.15, n=56)),
+  (1.624, head_ring(0.075, 0.088, cy=-0.003, cheek=0.5, orbit=0.85, n=56)),
+  (1.636, head_ring(0.076, 0.089, cy=0.000, orbit=1.0, temple=0.35, n=56)),
+  (1.652, head_ring(0.076, 0.089, cy=0.002, orbit=0.35, brow=1.0, temple=0.75, n=56)),
+  (1.670, head_ring(0.075, 0.088, cy=0.004, brow=0.45, temple=0.90, n=56)),
+  (1.690, head_ring(0.073, 0.086, cy=0.006, temple=0.40, n=56)),
+  (1.712, head_ring(0.067, 0.079, cy=0.008, n=56)),
+  (1.732, head_ring(0.054, 0.064, cy=0.009, n=56)),
+  (1.748, head_ring(0.033, 0.041, cy=0.010, n=56))
+], segs=56) | mat("skin_rohan", color=(0.60, 0.41, 0.30), roughness=0.55) | smooth(angle=45, weighted=true)
+
+_nose_bridge = loft([
+  (1.598, ring(0.0105, 0.013, cy=-0.090, n=18)),
+  (1.608, ring(0.0100, 0.019, cy=-0.096, n=18)),
+  (1.622, ring(0.0078, 0.015, cy=-0.092, n=18)),
+  (1.638, ring(0.0072, 0.012, cy=-0.086, n=18)),
+  (1.652, ring(0.0100, 0.011, cy=-0.081, n=18))
+], segs=18)
+_nostrils = sphere(0.0066, segs=14) | scale(1.06, 0.92, 0.72) | move(0.0096, -0.090, 1.603) | mirror("x")
+nose = union([_nose_bridge, _nostrils]) | mat("skin_rohan", color=(0.60, 0.41, 0.30), roughness=0.55) | smooth(angle=45, weighted=true)
+
+eyebrows = sweep(
+  ring(0.0034, 0.0024, n=8),
+  bezier([(0.012, -0.087, 1.650), (0.028, -0.084, 1.652), (0.046, -0.074, 1.648)], segs=12),
+  scale_end=0.68
+) | mirror("x") | mat("hair_rohan", color=(0.10, 0.08, 0.06), roughness=0.76) | smooth(angle=40, weighted=true)
+
+_eyelid_up = sweep(ring(0.0022, 0.0018, n=8), bezier([(0.017, -0.078, 1.636), (0.027, -0.082, 1.641), (0.039, -0.076, 1.635)], segs=12))
+_eyelid_low = sweep(ring(0.0016, 0.0014, n=8), bezier([(0.018, -0.078, 1.631), (0.027, -0.081, 1.628), (0.038, -0.076, 1.631)], segs=12))
+eyelids = union([_eyelid_up, _eyelid_low]) | mirror("x") | mat("skin_rohan", color=(0.50, 0.32, 0.23), roughness=0.54) | smooth(angle=45, weighted=true)
+
+eyes_white = sphere(0.0102, segs=18) | scale(1.12, 0.72, 0.85) | move(0.027, -0.074, 1.634) | mirror("x") | mat("eye_white", color=(0.95, 0.95, 0.93), roughness=0.18) | smooth(angle=45, weighted=true)
+eyes_iris = sphere(0.0062, segs=14) | scale(1.0, 0.65, 1.0) | move(0.027, -0.0788, 1.634) | mirror("x") | mat("eye_iris", color=(0.20, 0.12, 0.07), roughness=0.10) | smooth(angle=45, weighted=true)
+eyes_pupil = sphere(0.0034, segs=12) | scale(1.0, 0.6, 1.0) | move(0.027, -0.0815, 1.634) | mirror("x") | mat("eye_pupil", color=(0.04, 0.03, 0.03), roughness=0.08) | smooth(angle=45, weighted=true)
+eyes_catchlight = sphere(0.0015, segs=8) | move(0.0294, -0.0830, 1.6362) | mirror("x") | mat("eye_catchlight", color=(1.0, 1.0, 1.0), roughness=0.05) | smooth(angle=40, weighted=true)
+
+_lip_upper = sweep(ring(0.0035, 0.0039, n=10), bezier([(-0.021, -0.077, 1.576), (-0.009, -0.087, 1.579), (0, -0.088, 1.577), (0.009, -0.087, 1.579), (0.021, -0.077, 1.576)], segs=16), scale_end=0.72)
+_lip_lower = sweep(ring(0.0039, 0.0042, n=10), bezier([(-0.020, -0.077, 1.573), (-0.009, -0.087, 1.569), (0, -0.088, 1.568), (0.009, -0.087, 1.569), (0.020, -0.077, 1.573)], segs=16), scale_end=0.72)
+lips = union([_lip_upper, _lip_lower]) | mat("lips_rohan", color=(0.46, 0.27, 0.20), roughness=0.46) | smooth(angle=45, weighted=true)
+
+_ear_base = sphere(0.020, segs=16) | scale(0.42, 0.72, 1.24) | move(0.075, 0.004, 1.626)
+_ear_rim = torus(0.015, 0.0034, segs=18, rings=8) | rot(0, 90, 0) | scale(0.55, 0.85, 1.25) | move(0.078, 0.006, 1.628)
+ears = union([_ear_base, _ear_rim]) | mirror("x") | mat("skin_rohan", color=(0.60, 0.41, 0.30), roughness=0.55) | smooth(angle=45, weighted=true)
+
+_hair_cap = loft([
+  (1.610, ring(0.070, 0.064, cy=0.036, n=42)),
+  (1.645, ring(0.078, 0.078, cy=0.022, n=42)),
+  (1.678, ring(0.083, 0.088, cy=0.014, n=42)),
+  (1.712, ring(0.080, 0.092, cy=0.006, n=42)),
+  (1.740, ring(0.068, 0.080, cy=0.004, n=42)),
+  (1.760, ring(0.040, 0.048, cy=0.006, n=42))
+], segs=42)
+_hair_locks = [
+  sweep(ring(0.016, 0.010, n=10), bezier([(-0.025, 0.020, 1.752), (-0.038, -0.028, 1.748), (-0.018, -0.072, 1.712)], segs=16), scale_end=0.55),
+  sweep(ring(0.015, 0.010, n=10), bezier([(0.008, 0.025, 1.755), (0.002, -0.022, 1.754), (0.028, -0.068, 1.716)], segs=16), scale_end=0.55),
+  sweep(ring(0.015, 0.009, n=10), bezier([(0.032, 0.018, 1.746), (0.056, -0.018, 1.732), (0.068, -0.048, 1.696)], segs=14), scale_end=0.58),
+  sweep(ring(0.015, 0.009, n=10), bezier([(-0.044, 0.014, 1.742), (-0.068, -0.016, 1.724), (-0.072, -0.046, 1.688)], segs=14), scale_end=0.58),
+  sweep(ring(0.016, 0.011, n=10), bezier([(0.002, 0.040, 1.748), (0.036, 0.052, 1.732), (0.058, 0.062, 1.685)], segs=14), scale_end=0.60),
+  sweep(ring(0.016, 0.011, n=10), bezier([(-0.018, 0.042, 1.746), (-0.048, 0.054, 1.726), (-0.064, 0.062, 1.678)], segs=14), scale_end=0.60),
+  sweep(ring(0.014, 0.010, n=10), bezier([(0.058, 0.008, 1.702), (0.078, 0.022, 1.668), (0.072, 0.038, 1.622)], segs=12), scale_end=0.62),
+  sweep(ring(0.014, 0.010, n=10), bezier([(-0.058, 0.008, 1.702), (-0.078, 0.022, 1.668), (-0.072, 0.038, 1.622)], segs=12), scale_end=0.62)
+]
+hair = union([_hair_cap] + _hair_locks) | mat("hair_rohan", color=(0.10, 0.08, 0.06), roughness=0.76) | smooth(angle=45, weighted=true)
+
+# ========================
+# ARMS & FOREARMS (deeply nested deltoid caps, tighter posture, rolled cuffs, relaxed hands)
+# ========================
+def make_upper_arm(s) = union([
+  sphere(0.050, segs=18) | scale(0.92, 0.96, 0.90) | move(s * 0.162, 0.004, 1.356),
+  loft([
+    (1.13, ring(0.042, 0.042, cx=s * 0.204, cy=0.002, n=28)),
+    (1.22, ring(0.046, 0.046, cx=s * 0.196, cy=0.003, n=28)),
+    (1.31, ring(0.050, 0.050, cx=s * 0.184, cy=0.004, n=28)),
+    (1.38, ring(0.046, 0.048, cx=s * 0.166, cy=0.004, n=28))
+  ], segs=28),
+  loft([
+    (1.118, ring(0.047, 0.047, cx=s * 0.204, cy=0.002, n=28)),
+    (1.148, ring(0.049, 0.049, cx=s * 0.203, cy=0.002, n=28)),
+    (1.174, ring(0.047, 0.047, cx=s * 0.202, cy=0.003, n=28))
+  ], segs=28),
+  torus(0.0475, 0.0052, segs=24, rings=8) | move(s * 0.203, 0.002, 1.145)
+]) | mat("shirt_chambray", color=(0.48, 0.60, 0.72), roughness=0.58) | smooth(angle=45, weighted=true)
+
+upper_arm_L = make_upper_arm(1)
+upper_arm_R = make_upper_arm(-1)
+
+def make_forearm(s) = union([
+  loft([
+    (0.89, ring(0.030, 0.028, cx=s * 0.214, cy=-0.024, n=28)),
+    (0.97, ring(0.034, 0.034, cx=s * 0.212, cy=-0.016, n=28)),
+    (1.05, ring(0.039, 0.039, cx=s * 0.208, cy=-0.007, n=28)),
+    (1.14, ring(0.041, 0.041, cx=s * 0.204, cy=0.002, n=28))
+  ], segs=28) | mat("skin_rohan", color=(0.60, 0.41, 0.30), roughness=0.55),
+  make_relaxed_hand(s, s * 0.214, -0.024, 0.892, "skin_rohan")
+]) | smooth(angle=45, weighted=true)
+
+forearm_mesh_L = make_forearm(1)
+forearm_mesh_R = make_forearm(-1)
+
+wristwatch_L = union([
+  torus(0.031, 0.0042, segs=24, rings=8) | scale(1.0, 1.0, 1.8) | move(0.214, -0.023, 0.916) | mat("cargo_dark", color=(0.12, 0.12, 0.12), roughness=0.72),
+  cyl(0.015, 0.010, segs=20) | rot(0, 90, 0) | move(0.246, -0.024, 0.916) | mat("buckle_gunmetal", color=(0.30, 0.32, 0.34), metallic=0.85, roughness=0.25),
+  cyl(0.012, 0.002, segs=18) | rot(0, 90, 0) | move(0.2515, -0.024, 0.916) | mat("badge_white", color=(0.90, 0.92, 0.94), roughness=0.20)
+]) | smooth(angle=32, weighted=true)
+
+# ========================
+# LEGS & SHINS (cargo trousers w/ gusseted pockets & knee seams) + LUGGED LACE-UP FIELD BOOTS
+# ========================
+def make_thigh(s) = union([
+  loft([
+    (0.48, ring(0.064, 0.066, cx=s * 0.100, cy=0.004, n=40)),
+    (0.60, ring(0.074, 0.076, cx=s * 0.101, cy=0.004, n=40)),
+    (0.72, ring(0.082, 0.084, cx=s * 0.102, cy=0.004, n=40)),
+    (0.83, ring(0.088, 0.090, cx=s * 0.100, cy=0.004, n=40)),
+    (0.92, ring(0.092, 0.094, cx=s * 0.096, cy=0.004, n=40))
+  ], segs=40),
+  box(0.024, 0.096, 0.126, at=(s * 0.180, 0.002, 0.680)) | bevel("all", 0.004, segs=2),
+  box(0.027, 0.100, 0.032, at=(s * 0.183, 0.002, 0.730)) | bevel("all", 0.003, segs=2),
+  box(0.084, 0.008, 0.010, at=(s * 0.100, -0.064, 0.515)) | bevel("all", 0.002, segs=2)
+]) | mat("cargo_dark", color=(0.14, 0.15, 0.14), roughness=0.76) | smooth(angle=45, weighted=true)
+
+thigh_L = make_thigh(1)
+thigh_R = make_thigh(-1)
+
+def make_shin(s) = union([
+  loft([
+    (0.115, ring(0.048, 0.050, cx=s * 0.100, cy=0.012, n=38)),
+    (0.200, ring(0.053, 0.055, cx=s * 0.100, cy=0.012, n=38)),
+    (0.300, ring(0.060, 0.062, cx=s * 0.100, cy=0.010, n=38)),
+    (0.400, ring(0.064, 0.066, cx=s * 0.100, cy=0.007, n=38)),
+    (0.495, ring(0.065, 0.067, cx=s * 0.100, cy=0.004, n=38))
+  ], segs=38),
+  torus(0.050, 0.006, segs=26, rings=8) | move(s * 0.100, 0.012, 0.140)
+]) | mat("cargo_dark", color=(0.14, 0.15, 0.14), roughness=0.76) | smooth(angle=45, weighted=true)
+
+shin_L_mesh = make_shin(1)
+shin_R_mesh = make_shin(-1)
+
+def make_boot(s) = union([
+  loft([
+    (0.020, ring(0.048, 0.120, cx=s * 0.100, cy=-0.040, n=34)),
+    (0.046, ring(0.046, 0.110, cx=s * 0.100, cy=-0.034, n=34)),
+    (0.080, ring(0.042, 0.072, cx=s * 0.100, cy=-0.006, n=34)),
+    (0.135, ring(0.045, 0.048, cx=s * 0.100, cy=0.012, n=34))
+  ], segs=34) | mat("boot_brown", color=(0.18, 0.12, 0.08), roughness=0.52),
+  torus(0.046, 0.011, segs=28, rings=10) | move(s * 0.100, 0.012, 0.134) | mat("boot_collar", color=(0.12, 0.08, 0.06), roughness=0.65),
+  loft([
+    (0.000, ring(0.051, 0.123, cx=s * 0.100, cy=-0.040, n=34)),
+    (0.022, ring(0.050, 0.122, cx=s * 0.100, cy=-0.040, n=34))
+  ], segs=34) | mat("boot_sole", color=(0.06, 0.06, 0.06), roughness=0.82),
+  torus(0.049, 0.004, segs=30, rings=8) | scale(1.0, 2.42, 1.0) | move(s * 0.100, -0.040, 0.022) | mat("boot_welt", color=(0.24, 0.18, 0.12), roughness=0.60),
+  box(0.036, 0.006, 0.005, at=(s * 0.100, -0.060, 0.078)) | bevel("all", 0.001, segs=1) | mat("boot_lace", color=(0.08, 0.08, 0.07), roughness=0.85),
+  box(0.034, 0.006, 0.005, at=(s * 0.100, -0.046, 0.094)) | bevel("all", 0.001, segs=1) | mat("boot_lace", color=(0.08, 0.08, 0.07), roughness=0.85),
+  box(0.032, 0.006, 0.005, at=(s * 0.100, -0.036, 0.110)) | bevel("all", 0.001, segs=1) | mat("boot_lace", color=(0.08, 0.08, 0.07), roughness=0.85),
+  box(0.030, 0.006, 0.005, at=(s * 0.100, -0.032, 0.124)) | bevel("all", 0.001, segs=1) | mat("boot_lace", color=(0.08, 0.08, 0.07), roughness=0.85)
+]) | smooth(angle=38, weighted=true)
+
+shoe_L = make_boot(1)
+shoe_R = make_boot(-1)
+
+# ========================
+# NESTED JOINT HIERARCHY (exact 11 required groups & pivots)
+# ========================
+group("hips", ["pelvis", "belt", "belt_loops", "belt_buckle"], pivot=(0, 0, 0.91))
+group("hips/torso", ["shirt_body", "shirt_placket", "shirt_collar", "shirt_buttons", "reporter_vest", "vest_zipper", "vest_pockets", "vest_snaps", "vest_pens", "lanyard", "press_clip", "press_badge", "press_stripe", "press_detail"], pivot=(0, 0, 0.97))
+group("hips/torso/head", ["neck", "head_skull", "nose", "eyebrows", "eyelids", "eyes_white", "eyes_iris", "eyes_pupil", "eyes_catchlight", "lips", "ears", "hair"], pivot=(0, 0, 1.46))
+group("hips/torso/arm_L", ["upper_arm_L"], pivot=(0.205, 0, 1.40))
+group("hips/torso/arm_L/forearm_L", ["forearm_mesh_L", "wristwatch_L"], pivot=(0.225, 0, 1.13))
+group("hips/torso/arm_R", ["upper_arm_R"], pivot=(-0.205, 0, 1.40))
+group("hips/torso/arm_R/forearm_R", ["forearm_mesh_R"], pivot=(-0.225, 0, 1.13))
+group("hips/leg_L", ["thigh_L"], pivot=(0.10, 0, 0.91))
+group("hips/leg_L/shin_L", ["shin_L_mesh", "shoe_L"], pivot=(0.10, 0, 0.49))
+group("hips/leg_R", ["thigh_R"], pivot=(-0.10, 0, 0.91))
+group("hips/leg_R/shin_R", ["shin_R_mesh", "shoe_R"], pivot=(-0.10, 0, 0.49))

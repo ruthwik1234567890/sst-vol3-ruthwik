@@ -1,0 +1,279 @@
+# Broadcast Edit-Bay Console Desk
+# Grounded z0=0, front = -Y (glTF +Z), width 3.20m, depth 1.20m, desktop z = 0.780m
+# Dual reference monitors centered at x = +/-0.70, y = -0.25, z = 1.28, toed in +/-8 deg
+
+# Helpers built at origin
+def _knurl_z(r, h, n=18, segs=24) = union([
+  cyl(r, h, segs=segs)
+] + [
+  box(0.0024, 0.0024, h * 0.88) | move(r + 0.0005, 0, 0) | rot(0, 0, i * 360 / n)
+  for i in range(n)
+])
+
+def _knob_y(r, h, n=16, segs=24) = _knurl_z(r, h, n=n, segs=segs) | rot(90, 0, 0)
+
+# ─── 1. DESK FRAME, BRUSHED STEEL LEGS & MODESTY PANEL (z0=0 .. 0.745) ───────
+
+def _desk_leg(sx) = union([
+  # Bottom horizontal foot runner (y: -0.52 .. +0.52, resting z=0.014..0.056 above rubber feet)
+  box(0.088, 1.04, 0.042) | bevel("all", 0.008, segs=2) | move(sx * 1.38, 0.0, 0.035),
+  # Front & rear rubber leveling feet (touching z = 0.000 exact)
+  cyl(0.032, 0.016, segs=28) | move(sx * 1.38, -0.44, 0.008),
+  cyl(0.032, 0.016, segs=28) | move(sx * 1.38, 0.44, 0.008),
+  # Vertical front & rear angled steel columns
+  box(0.072, 0.088, 0.70) | bevel("all", 0.008, segs=2) | rot(-5, 0, 0) | move(sx * 1.38, -0.26, 0.39),
+  box(0.072, 0.088, 0.70) | bevel("all", 0.008, segs=2) | rot(5, 0, 0) | move(sx * 1.38, 0.26, 0.39),
+  # Side truss crossbars
+  box(0.052, 0.56, 0.048) | bevel("all", 0.006, segs=2) | move(sx * 1.38, 0.0, 0.22),
+  box(0.052, 0.52, 0.044) | bevel("all", 0.006, segs=2) | move(sx * 1.38, 0.0, 0.58),
+  # Top mounting cradle rail
+  box(0.086, 0.94, 0.036) | bevel("all", 0.006, segs=2) | move(sx * 1.38, 0.0, 0.728),
+  # Inner leg decorative bolt caps
+  cyl(0.008, 0.014, segs=12, axis=x) | move(sx * 1.426, -0.26, 0.16),
+  cyl(0.008, 0.014, segs=12, axis=x) | move(sx * 1.426, 0.26, 0.16),
+  cyl(0.008, 0.014, segs=12, axis=x) | move(sx * 1.426, -0.26, 0.62),
+  cyl(0.008, 0.014, segs=12, axis=x) | move(sx * 1.426, 0.26, 0.62)
+])
+
+desk_legs = union([
+  _desk_leg(-1),
+  _desk_leg(1),
+  # Structural horizontal under-desk support beams
+  box(2.74, 0.058, 0.058) | bevel("all", 0.006, segs=2) | move(0, 0.24, 0.708),
+  box(2.74, 0.058, 0.058) | bevel("all", 0.006, segs=2) | move(0, -0.18, 0.708),
+  box(2.74, 0.046, 0.046) | bevel("all", 0.005, segs=2) | move(0, 0.34, 0.22)
+]) | mat("steel_brushed", color=(0.56, 0.59, 0.63), metallic=0.84, roughness=0.28) | smooth(angle=32, weighted=true)
+
+# Modesty panel with vertical ventilation louver ribs on rear (+Y) side
+modesty_panel = union([
+  box(2.68, 0.024, 0.44) | bevel("all", 0.004, segs=2) | move(0, 0.355, 0.48)
+] + [
+  box(0.022, 0.012, 0.34) | move(-1.18 + i * 0.118, 0.340, 0.48)
+  for i in range(21)
+]) | mat("chassis_slate", color=(0.13, 0.145, 0.165), metallic=0.45, roughness=0.48) | smooth(angle=30, weighted=true)
+
+# Rear under-desk cable management tray
+cable_tray = union([
+  box(2.40, 0.16, 0.016) | move(0, 0.42, 0.64),
+  box(2.40, 0.016, 0.078) | move(0, 0.492, 0.676),
+  box(2.40, 0.016, 0.048) | move(0, 0.348, 0.660)
+]) | mat("chassis_dark", color=(0.10, 0.11, 0.125), metallic=0.55, roughness=0.46) | smooth(angle=30, weighted=true)
+
+# ─── 2. DESKTOP SURFACE (3.20m wide x 1.20m deep, exact top z = 0.780m) ───────
+
+# Ergonomic curved-front worktop built as clean extruded XY polygon
+_desk_poly = [
+  (-1.60, -0.44), (-1.48, -0.58), (-0.72, -0.60), (-0.42, -0.54),
+  (0.42, -0.54), (0.72, -0.60), (1.48, -0.58), (1.60, -0.44),
+  (1.60, 0.56), (1.52, 0.60), (-1.52, 0.60), (-1.60, 0.56)
+]
+
+desk_top = union([
+  extrude2d(_desk_poly, 0.742, 0.780) | bevel("all", 0.006, segs=2)
+]) | mat("desk_slate", color=(0.11, 0.12, 0.138), metallic=0.18, roughness=0.34) | smooth(angle=30, weighted=true)
+
+# Brushed aluminum front accent trim strip & side edge bands
+desk_trim = union([
+  box(2.96, 0.014, 0.018) | bevel("all", 0.003, segs=2) | move(0, 0.602, 0.761),
+  box(0.014, 0.98, 0.018) | bevel("all", 0.003, segs=2) | move(-1.602, 0.06, 0.761),
+  box(0.014, 0.98, 0.018) | bevel("all", 0.003, segs=2) | move(1.602, 0.06, 0.761),
+  # Two recessed cable grommet bezels behind monitors
+  cyl(0.038, 0.006, segs=32) | move(-0.36, 0.36, 0.780),
+  cyl(0.038, 0.006, segs=32) | move(0.36, 0.36, 0.780)
+]) | mat("steel_brushed", color=(0.56, 0.59, 0.63), metallic=0.84, roughness=0.28) | smooth(angle=32, weighted=true)
+
+# Padded dark wrist rest along center front (-Y) edge
+wrist_rest = box(1.12, 0.068, 0.018) | bevel("all", 0.007, segs=3) | move(0, -0.505, 0.789) | mat("leather_dark", color=(0.075, 0.08, 0.09), roughness=0.68) | smooth(angle=40, weighted=true)
+
+# ─── 3. UNDER-DESK 19-INCH RACK BAYS (left & right, facing -Y front) ────────
+
+def _rack_bay(cx) = union([
+  # Outer rack cabinet enclosure (19-inch = 0.483m wide, outer 0.54m)
+  box(0.54, 0.48, 0.56) | bevel("all", 0.008, segs=2) | move(cx, -0.18, 0.46),
+  # 5 individual rack-unit faceplates (from z = 0.24 to z = 0.68)
+  box(0.49, 0.016, 0.082) | bevel("all", 0.003, segs=2) | move(cx, -0.426, 0.255),
+  box(0.49, 0.016, 0.082) | bevel("all", 0.003, segs=2) | move(cx, -0.426, 0.352),
+  box(0.49, 0.016, 0.082) | bevel("all", 0.003, segs=2) | move(cx, -0.426, 0.449),
+  box(0.49, 0.016, 0.082) | bevel("all", 0.003, segs=2) | move(cx, -0.426, 0.546),
+  box(0.49, 0.016, 0.082) | bevel("all", 0.003, segs=2) | move(cx, -0.426, 0.643),
+  # Rack side mounting ear handles
+  box(0.016, 0.036, 0.064) | bevel("all", 0.003, segs=2) | move(cx - 0.232, -0.442, 0.352),
+  box(0.016, 0.036, 0.064) | bevel("all", 0.003, segs=2) | move(cx + 0.232, -0.442, 0.352),
+  box(0.016, 0.036, 0.064) | bevel("all", 0.003, segs=2) | move(cx - 0.232, -0.442, 0.546),
+  box(0.016, 0.036, 0.064) | bevel("all", 0.003, segs=2) | move(cx + 0.232, -0.442, 0.546)
+] + [
+  # Ventilation louver ribs on bottom 1U & 2U units
+  box(0.008, 0.008, 0.048) | move(cx - 0.19 + i * 0.021, -0.436, 0.255)
+  for i in range(19)
+] + [
+  # Patch bay BNC/XLR jacks (2 rows of 12 jacks) on middle 3U
+  cyl(0.0068, 0.014, segs=16, axis=y) | move(cx - 0.18 + i * 0.032, -0.438, 0.464)
+  for i in range(12)
+] + [
+  cyl(0.0068, 0.014, segs=16, axis=y) | move(cx - 0.18 + i * 0.032, -0.438, 0.434)
+  for i in range(12)
+])
+
+def _rack_dials(cx) = union([
+  # 6 rotary gain/EQ dials on unit 2U & 4U
+  _knob_y(0.016, 0.022, n=12, segs=16) | move(cx - 0.15 + i * 0.060, -0.442, 0.352)
+  for i in range(6)
+] + [
+  _knob_y(0.016, 0.022, n=12, segs=16) | move(cx - 0.15 + i * 0.060, -0.442, 0.546)
+  for i in range(6)
+] + [
+  _knob_y(0.012, 0.018, n=10, segs=14) | move(cx - 0.17 + i * 0.042, -0.440, 0.643)
+  for i in range(9)
+])
+
+rack_cabinets = union([_rack_bay(-0.96), _rack_bay(0.96)]) | mat("rack_dark", color=(0.085, 0.095, 0.11), metallic=0.58, roughness=0.40) | smooth(angle=30, weighted=true)
+rack_dials = union([_rack_dials(-0.96), _rack_dials(0.96)]) | mat("rack_silver", color=(0.64, 0.67, 0.72), metallic=0.86, roughness=0.26) | smooth(angle=32, weighted=true)
+
+# ─── 4. DESKTOP EDIT CONTROLLER (center z = 0.780..0.85) ────────────────────
+
+_fader_heights = [-0.032, 0.018, -0.010, 0.028, 0.005, -0.022, 0.036, 0.012]
+
+controller_body = union([
+  # Sloped main machined aluminum console wedge
+  box(1.02, 0.36, 0.034) | bevel("all", 0.008, segs=3) | rot(7, 0, 0) | move(0, -0.30, 0.798),
+  # Rear meter bridge riser bar
+  box(1.02, 0.072, 0.052) | bevel("all", 0.008, segs=2) | move(0, -0.115, 0.822),
+  # Side walnut/dark cheek bolsters
+  box(0.032, 0.40, 0.056) | bevel("all", 0.006, segs=2) | move(-0.522, -0.28, 0.808),
+  box(0.032, 0.40, 0.056) | bevel("all", 0.006, segs=2) | move(0.522, -0.28, 0.808)
+]) | mat("controller_alu", color=(0.19, 0.205, 0.225), metallic=0.68, roughness=0.34) | smooth(angle=32, weighted=true)
+
+# 8 motorized audio fader tracks + fader caps + EQ rotary knobs (left half of deck)
+_fader_x = [-0.42 + i * 0.054 for i in range(8)]
+
+def _tick_col(x) = union([
+  box(0.022, 0.003, 0.004) | rot(7, 0, 0) | move(x, -0.375 + k * 0.020, 0.809 + k * 0.0024)
+  for k in range(7)
+])
+
+fader_rails = union([
+  box(0.008, 0.145, 0.006) | rot(7, 0, 0) | move(x, -0.315, 0.816)
+  for x in _fader_x
+] + [
+  _tick_col(x) for x in _fader_x
+]) | mat("fader_slot", color=(0.04, 0.045, 0.05), roughness=0.72)
+
+fader_caps = union([
+  box(0.028, 0.040, 0.018) | bevel("all", 0.004, segs=2) | rot(7, 0, 0) | move(-0.42 + i * 0.054, -0.315 + 0.028 * sin(i * 1.15), 0.828 + 0.0034 * sin(i * 1.15))
+  for i in range(8)
+] + [
+  # Channel rotary pan/gain knobs above faders
+  _knurl_z(0.012, 0.018, n=14, segs=20) | rot(7, 0, 0) | move(-0.42 + i * 0.054, -0.195, 0.831)
+  for i in range(8)
+]) | mat("fader_silver", color=(0.74, 0.76, 0.80), metallic=0.88, roughness=0.22) | smooth(angle=32, weighted=true)
+
+# Sculpted keycaps (color-coded edit bank + transport keys) on center-right
+def _key_row(r) = union([
+  box(0.028, 0.026, 0.014) | bevel("all", 0.003, segs=2) | rot(7, 0, 0) | move(0.055 + c * 0.036, -0.360 + r * 0.034, 0.816 + r * 0.0042)
+  for c in range(6)
+])
+
+controller_keys = union([
+  _key_row(r) for r in range(4)
+] + [
+  # Mute / Solo micro-buttons above faders
+  box(0.020, 0.014, 0.010) | bevel("all", 0.002, segs=2) | rot(7, 0, 0) | move(x, -0.228, 0.826)
+  for x in _fader_x
+]) | mat("keycap_dark", color=(0.24, 0.26, 0.29), metallic=0.20, roughness=0.44) | smooth(angle=30, weighted=true)
+
+# Large CNC-machined jog-shuttle wheel (right side of edit controller)
+jog_wheel = union([
+  # Outer knurled shuttle ring
+  _knurl_z(0.068, 0.022, n=36, segs=48) | rot(7, 0, 0) | move(0.382, -0.305, 0.826),
+  # Inner beveled jog dial platter
+  cyl(0.054, 0.026, segs=48) | rot(7, 0, 0) | move(0.382, -0.305, 0.830),
+  # Subtle finger dimple ring cap
+  cyl(0.014, 0.008, segs=24) | rot(7, 0, 0) | move(0.412, -0.320, 0.842)
+]) | mat("jog_gunmetal", color=(0.30, 0.32, 0.36), metallic=0.82, roughness=0.26) | smooth(angle=38, weighted=true)
+
+# ─── 5. DUAL NEAR-FIELD STUDIO MONITOR SPEAKERS (x = +/-1.24, y = -0.22) ─────
+
+def _speaker_unit(sx) = union([
+  # Isolation foam base + angled steel stand on desk (z=0.780)
+  box(0.22, 0.24, 0.036) | bevel("all", 0.005, segs=2),
+  # Speaker cabinet enclosure
+  box(0.23, 0.26, 0.34) | bevel("all", 0.016, segs=3) | move(0, 0, 0.188),
+  # Front matte baffle frame (facing -Y)
+  box(0.208, 0.018, 0.312) | bevel("all", 0.006, segs=2) | move(0, -0.128, 0.188),
+  # Bass reflex slot trim at bottom front
+  box(0.145, 0.010, 0.022) | move(0, -0.136, 0.068)
+]) | rot(0, 0, sx * -14) | move(sx * 1.24, -0.20, 0.798)
+
+def _speaker_drivers(sx) = union([
+  # Woofer surround ring & cone
+  cyl(0.078, 0.016, segs=48, axis=y) | move(0, -0.134, 0.156),
+  cyl(0.064, 0.010, segs=48, axis=y) | move(0, -0.130, 0.156),
+  sphere(0.026, segs=28) | scale(1.0, 0.55, 1.0) | move(0, -0.132, 0.156),
+  # Tweeter waveguide & dome
+  cyl(0.038, 0.014, segs=40, axis=y) | move(0, -0.134, 0.278),
+  sphere(0.018, segs=24) | scale(1.0, 0.65, 1.0) | move(0, -0.137, 0.278)
+]) | rot(0, 0, sx * -14) | move(sx * 1.24, -0.20, 0.798)
+
+speaker_cabs = union([_speaker_unit(-1), _speaker_unit(1)]) | mat("speaker_matte", color=(0.09, 0.095, 0.105), metallic=0.18, roughness=0.52) | smooth(angle=34, weighted=true)
+speaker_drivers = union([_speaker_drivers(-1), _speaker_drivers(1)]) | mat("speaker_cone", color=(0.20, 0.21, 0.23), metallic=0.32, roughness=0.42) | smooth(angle=42, weighted=true)
+
+# ─── 6. DUAL ARTICULATED VESA ARMS & SLIM-BEZEL STUDIO MONITORS ──────────────
+# REQUIRED centers: x = +/-0.70, y = -0.25, z = 1.28, angled inward +/-8 deg around Z
+# Monitor at x = -0.70 rotates +8 deg around Z so its -Y front tilts toward +X (center)
+# Monitor at x = +0.70 rotates -8 deg around Z so its -Y front tilts toward -X (center)
+
+def _monitor_arm(sx) = union([
+  # Desk clamp column rising behind monitor
+  cyl(0.028, 0.042, segs=32) | move(sx * 0.42, 0.18, 0.801),
+  cyl(0.022, 0.48, segs=32) | move(sx * 0.42, 0.18, 1.04),
+  # Lower swivel collar
+  cyl(0.032, 0.046, segs=32) | move(sx * 0.42, 0.18, 1.22),
+  # Upper articulated arm link toward monitor back
+  box(0.044, 0.41, 0.036) | bevel("all", 0.008, segs=2) | rot(0, 0, sx * 34) | move(sx * 0.555, -0.015, 1.258),
+  # Elbow joint pin bolted cleanly behind VESA plate
+  cyl(0.026, 0.056, segs=28) | move(sx * 0.695, -0.195, 1.272),
+  # VESA 100x100 plate behind monitor
+  box(0.118, 0.022, 0.118) | bevel("all", 0.004, segs=2) | rot(0, 0, sx * -8) | move(sx * 0.70, -0.215, 1.28)
+])
+
+monitor_arms = union([_monitor_arm(-1), _monitor_arm(1)]) | mat("arm_aluminum", color=(0.44, 0.46, 0.50), metallic=0.82, roughness=0.28) | smooth(angle=32, weighted=true)
+
+def _ref_monitor_frame(sx) = union([
+  # Rear structural chassis housing (behind bezel, leaving front -Y completely clean!)
+  box(0.64, 0.026, 0.36) | bevel("all", 0.008, segs=2) | move(0, 0.014, 0),
+  # Recessed slim outer bezel (top, bottom, left, right)
+  box(0.68, 0.028, 0.018) | bevel("all", 0.004, segs=2) | move(0, -0.004, 0.194),
+  box(0.68, 0.028, 0.024) | bevel("all", 0.004, segs=2) | move(0, -0.004, -0.191),
+  box(0.018, 0.028, 0.370) | bevel("all", 0.004, segs=2) | move(-0.331, -0.004, 0.002),
+  box(0.018, 0.028, 0.370) | bevel("all", 0.004, segs=2) | move(0.331, -0.004, 0.002)
+]) | rot(0, 0, sx * -8) | move(sx * 0.70, -0.25, 1.28)
+
+def _ref_monitor_screen(sx) = box(0.644, 0.006, 0.366) | rot(0, 0, sx * -8) | move(sx * 0.70, -0.253, 1.28)
+
+monitor_frames = union([_ref_monitor_frame(-1), _ref_monitor_frame(1)]) | mat("monitor_bezel", color=(0.07, 0.075, 0.085), metallic=0.38, roughness=0.34) | smooth(angle=32, weighted=true)
+monitor_screens = union([_ref_monitor_screen(-1), _ref_monitor_screen(1)]) | mat("monitor_screen", color=(0.04, 0.07, 0.11), emissive=(0.06, 0.14, 0.24), emissive_strength=0.45, roughness=0.14)
+
+# ─── 7. GLOWING CONSOLE LEDS / VU INDICATOR BARS (group "console_leds") ─────
+
+console_vu_cyan = union([
+  # Left/center cyan VU meter bar segments on meter bridge
+  box(0.048, 0.010, 0.012) | bevel("all", 0.002, segs=2) | move(-0.42 + i * 0.054, -0.152, 0.832)
+  for i in range(8)
+] + [
+  # Subtle under-bridge cyan accent strip
+  box(0.96, 0.008, 0.008) | move(0, -0.078, 0.818)
+]) | mat("led_cyan", color=(0.12, 0.88, 0.96), emissive=(0.10, 0.85, 1.0), emissive_strength=2.1, roughness=0.20)
+
+console_vu_amber = union([
+  # Amber tally peak indicators & speaker power LEDs
+  box(0.022, 0.010, 0.010) | bevel("all", 0.002, segs=2) | move(-0.42 + i * 0.054, -0.152, 0.846)
+  for i in range(4)
+] + [
+  box(0.048, 0.010, 0.012) | bevel("all", 0.002, segs=2) | move(0.16 + i * 0.078, -0.152, 0.836)
+  for i in range(4)
+] + [
+  cyl(0.005, 0.008, segs=12, axis=y) | rot(0, 0, -14) | move(-1.21, -0.335, 0.858),
+  cyl(0.005, 0.008, segs=12, axis=y) | rot(0, 0, 14) | move(1.21, -0.335, 0.858)
+]) | mat("led_amber", color=(1.0, 0.62, 0.14), emissive=(1.0, 0.58, 0.10), emissive_strength=2.2, roughness=0.20)
+
+group("console_leds", ["console_vu_cyan", "console_vu_amber"], pivot=(0, 0, 0.80))

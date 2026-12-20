@@ -1,0 +1,33 @@
+# Dependencies and local tool bundles
+node_modules/
+node_modules*.zip
+tools/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# AI and binary model weights
+*.onnx
+*.onnx.json
+*.bin
+*.model
+*.weights
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.gguf
+*.tflite
+*.pb
+*.h5
+*.mlmodel
+
+# Generated output and local caches
+dist/
+coverage/
+.vite/
+*.log
+.DS_Store
+

@@ -1,0 +1,196 @@
+# Classic Architectural Streetlamp (grounded z0=0, height 4.25m, arm extending +X to x=+0.55m)
+# Fluted cast-iron octagonal base plinth, bolted maintenance door, decorative collar moldings,
+# tapered fluted shaft, curved swan-neck arm with scrollwork gusset, ribbed luminaire head,
+# refractor lens ring (no transmission!), and grouped warm emissive lamp_glow.
+
+# --- 1. Octagonal Base Plinth & Anchor Bolts (z = 0..0.94) ---
+_oct_flange = cyl(0.24, 0.055, segs=8, at=(0, 0, 0.0275)) | bevel("all", 0.008, segs=2)
+_anchor_bolts = union([
+  cyl(0.016, 0.032, segs=6, at=(0.195 * cos(pi * (0.125 + 0.25 * i)), 0.195 * sin(pi * (0.125 + 0.25 * i)), 0.068))
+  for i in range(8)
+] + [
+  cyl(0.024, 0.010, segs=24, at=(0.195 * cos(pi * (0.125 + 0.25 * i)), 0.195 * sin(pi * (0.125 + 0.25 * i)), 0.055))
+  for i in range(8)
+])
+_base_molding_low = revolve([
+  (0.000, 0.050), (0.190, 0.050), (0.192, 0.082), (0.174, 0.112),
+  (0.158, 0.130), (0.166, 0.148), (0.152, 0.168), (0.136, 0.178),
+  (0.000, 0.178)
+], segs=64)
+
+_base_drum = cone(0.138, 0.106, 0.62, segs=8, at=(0, 0, 0.48))
+# 16 sculpted vertical flutes around base drum with rounded terminal caps
+_base_flutes = union([
+  cyl(0.013, 0.56, segs=24, at=(0.120 * cos(2 * pi * i / 16), 0.120 * sin(2 * pi * i / 16), 0.48))
+  for i in range(16)
+] + [
+  sphere(0.013, segs=18) | move(0.120 * cos(2 * pi * i / 16), 0.120 * sin(2 * pi * i / 16), 0.76)
+  for i in range(16)
+] + [
+  sphere(0.013, segs=18) | move(0.120 * cos(2 * pi * i / 16), 0.120 * sin(2 * pi * i / 16), 0.20)
+  for i in range(16)
+])
+
+# Bolted maintenance access door on front (-Y) face with hinge knuckles
+_door_panel = box(0.11, 0.028, 0.34, at=(0, -0.126, 0.48)) | bevel("all", 0.004, segs=2)
+_door_bolts = union([
+  cyl(0.007, 0.012, segs=6, axis=y, at=(-0.042, -0.142, 0.34)),
+  cyl(0.007, 0.012, segs=6, axis=y, at=(-0.042, -0.142, 0.62)),
+  cyl(0.007, 0.012, segs=6, axis=y, at=(0.042, -0.142, 0.34)),
+  cyl(0.007, 0.012, segs=6, axis=y, at=(0.042, -0.142, 0.62)),
+  cyl(0.006, 0.036, segs=18, at=(-0.056, -0.136, 0.38)),
+  cyl(0.006, 0.036, segs=18, at=(-0.056, -0.136, 0.58))
+])
+_door_lock = cyl(0.009, 0.010, segs=24, axis=y, at=(0.030, -0.142, 0.48))
+
+# Upper base transition capital molding (z = 0.78..0.98)
+_base_capital = revolve([
+  (0.000, 0.775), (0.118, 0.775), (0.134, 0.795), (0.128, 0.818),
+  (0.108, 0.838), (0.116, 0.858), (0.098, 0.880), (0.088, 0.920),
+  (0.096, 0.940), (0.082, 0.960), (0.072, 0.990), (0.000, 0.990)
+], segs=64)
+
+base_iron = union([_oct_flange, _anchor_bolts, _base_molding_low, _base_drum, _base_flutes, _door_panel, _door_bolts, _door_lock, _base_capital]) | mat("cast_iron", color=(0.16, 0.17, 0.19), metallic=0.80, roughness=0.38) | smooth(angle=34, weighted=true)
+
+# --- 2. Tapered Fluted Pole Shaft (z = 0.98..3.52) ---
+_shaft_core = cone(0.074, 0.048, 2.54, segs=64, at=(0, 0, 2.25))
+
+# 16 sculpted vertical flutes hugging the tapered shaft with rounded end caps
+_shaft_flutes = union([
+  cone(0.012, 0.0080, 2.40, segs=20, at=(0.059 * cos(2 * pi * i / 16), 0.059 * sin(2 * pi * i / 16), 2.22))
+  for i in range(16)
+] + [
+  sphere(0.0115, segs=16) | move(0.068 * cos(2 * pi * i / 16), 0.068 * sin(2 * pi * i / 16), 1.04)
+  for i in range(16)
+] + [
+  sphere(0.0080, segs=14) | move(0.048 * cos(2 * pi * i / 16), 0.048 * sin(2 * pi * i / 16), 3.39)
+  for i in range(16)
+])
+
+# Decorative waist, mid & top collar moldings with beaded studs
+_collar_mid = revolve([
+  (0.000, 1.14), (0.084, 1.14), (0.094, 1.16), (0.082, 1.185),
+  (0.074, 1.21), (0.000, 1.21)
+], segs=64)
+_collar_mid2 = revolve([
+  (0.000, 2.24), (0.070, 2.24), (0.080, 2.26), (0.078, 2.28),
+  (0.066, 2.30), (0.000, 2.30)
+], segs=64)
+_collar_top = revolve([
+  (0.000, 3.30), (0.064, 3.30), (0.076, 3.32), (0.082, 3.345),
+  (0.074, 3.37), (0.084, 3.395), (0.068, 3.42), (0.062, 3.48),
+  (0.072, 3.50), (0.056, 3.53), (0.044, 3.56), (0.028, 3.64),
+  (0.018, 3.70), (0.000, 3.75)
+], segs=64)
+
+_collar_beads = union([
+  sphere(0.0075, segs=16) | move(0.078 * cos(2 * pi * i / 20), 0.078 * sin(2 * pi * i / 20), 3.345)
+  for i in range(20)
+] + [
+  sphere(0.0080, segs=16) | move(0.090 * cos(2 * pi * i / 20), 0.090 * sin(2 * pi * i / 20), 1.16)
+  for i in range(20)
+] + [
+  sphere(0.0070, segs=14) | move(0.076 * cos(2 * pi * i / 16), 0.076 * sin(2 * pi * i / 16), 2.27)
+  for i in range(16)
+])
+
+pole_shaft = union([_shaft_core, _shaft_flutes, _collar_mid, _collar_mid2, _collar_top, _collar_beads]) | mat("cast_iron", color=(0.16, 0.17, 0.19), metallic=0.80, roughness=0.38) | smooth(angle=38, weighted=true)
+
+# --- 3. Curved Swan-Neck Bracket Arm & Scrollwork Gusset Brace ---
+# Sweeps from pole at (0, 0, 3.46) out along +X to luminaire mount at (0.50, 0, 4.19)
+_swan_arm = tube([
+  (0.00, 0, 3.46),
+  (0.08, 0, 3.58),
+  (0.18, 0, 3.78),
+  (0.28, 0, 4.02),
+  (0.36, 0, 4.18),
+  (0.43, 0, 4.245),
+  (0.49, 0, 4.235),
+  (0.50, 0, 4.195)
+], r=0.022)
+
+# Elegant wrought-iron S-scroll & lower C-scroll gusset brace
+_scroll_main = tube([
+  (0.05, 0, 3.12),
+  (0.12, 0, 3.16),
+  (0.18, 0, 3.26),
+  (0.16, 0, 3.38),
+  (0.11, 0, 3.44),
+  (0.16, 0, 3.52),
+  (0.25, 0, 3.56),
+  (0.30, 0, 3.66),
+  (0.27, 0, 3.78),
+  (0.22, 0, 3.86)
+], r=0.011)
+
+_scroll_upper = tube([
+  (0.05, 0, 3.52),
+  (0.11, 0, 3.64),
+  (0.18, 0, 3.66),
+  (0.21, 0, 3.58),
+  (0.17, 0, 3.52)
+], r=0.009)
+
+_scroll_curl = tube([
+  (0.05, 0, 3.30),
+  (0.14, 0, 3.34),
+  (0.22, 0, 3.40),
+  (0.24, 0, 3.48)
+], r=0.009)
+
+_scroll_rosettes = union([
+  cyl(0.019, 0.024, segs=24, axis=y, at=(0.145, 0, 3.38)),
+  cyl(0.016, 0.024, segs=24, axis=y, at=(0.245, 0, 3.66)),
+  cyl(0.032, 0.048, segs=32, at=(0.50, 0, 4.205))
+])
+
+bracket_arm = union([_swan_arm, _scroll_main, _scroll_upper, _scroll_curl, _scroll_rosettes]) | mat("iron_trim", color=(0.16, 0.18, 0.20), metallic=0.84, roughness=0.32) | smooth(angle=42, weighted=true)
+
+# --- 4. Ribbed Die-Cast Luminaire Head & Refractor Lens (x = 0.50, z = 3.92..4.25) ---
+_head_hood = revolve([
+  (0.000, 4.250), (0.042, 4.242), (0.088, 4.228), (0.142, 4.205),
+  (0.185, 4.175), (0.202, 4.148), (0.194, 4.138), (0.168, 4.140),
+  (0.132, 4.175), (0.072, 4.205), (0.000, 4.212)
+], segs=56) | move(0.50, 0, 0)
+
+# 12 radial cooling ribs sitting proud on top of luminaire dome
+_head_ribs = union([
+  box(0.12, 0.014, 0.024, at=(0, 0, 0)) | rot(0, -18, 0) | move(0.105, 0, 0.020) | rot(0, 0, i * 30) | move(0.50, 0, 4.198)
+  for i in range(12)
+])
+# Delicate vertical guard struts around refractor lens
+_lens_guards = union([
+  tube([
+    (0.50 + 0.165 * cos(2 * pi * i / 6), 0.165 * sin(2 * pi * i / 6), 4.142),
+    (0.50 + 0.125 * cos(2 * pi * i / 6), 0.125 * sin(2 * pi * i / 6), 3.990),
+    (0.50 + 0.036 * cos(2 * pi * i / 6), 0.036 * sin(2 * pi * i / 6), 3.930)
+  ], r=0.0055)
+  for i in range(6)
+])
+_lens_bottom_cap = cyl(0.038, 0.018, segs=32, at=(0.50, 0, 3.924))
+luminaire_head = union([_head_hood, _head_ribs, _lens_guards, _lens_bottom_cap]) | mat("cast_iron", color=(0.16, 0.17, 0.19), metallic=0.80, roughness=0.38) | smooth(angle=36, weighted=true)
+
+# Brass decorative trim band around luminaire rim
+luminaire_brass = pipe(0.206, 0.190, 0.016, segs=64, at=(0.50, 0, 4.144)) | mat("brass_accent", color=(0.76, 0.60, 0.28), metallic=0.88, roughness=0.28) | smooth(angle=40, weighted=true)
+
+# Clear refractor lens dome with fluted outer ribs (NO transmission!)
+_lens_dome = revolve([
+  (0.000, 3.936), (0.048, 3.942), (0.095, 3.968), (0.128, 4.008),
+  (0.150, 4.068), (0.162, 4.138), (0.152, 4.138), (0.140, 4.070),
+  (0.118, 4.012), (0.086, 3.976), (0.042, 3.952), (0.000, 3.948)
+], segs=64) | move(0.50, 0, 0)
+_lens_ribs = union([
+  tube([
+    (0.50 + 0.160 * cos(2 * pi * i / 12), 0.160 * sin(2 * pi * i / 12), 4.132),
+    (0.50 + 0.142 * cos(2 * pi * i / 12), 0.142 * sin(2 * pi * i / 12), 4.045),
+    (0.50 + 0.098 * cos(2 * pi * i / 12), 0.098 * sin(2 * pi * i / 12), 3.972),
+    (0.50 + 0.042 * cos(2 * pi * i / 12), 0.042 * sin(2 * pi * i / 12), 3.944)
+  ], r=0.005)
+  for i in range(12)
+])
+refractor_lens = union([_lens_dome, _lens_ribs]) | mat("lens_glass", color=(0.88, 0.90, 0.92), alpha=0.44, roughness=0.10, metallic=0.25) | smooth(angle=44, weighted=true)
+
+# --- 5. Grouped Emissive Core: lamp_glow (pivot at (0.50, 0, 4.10)) ---
+sodium_core = sphere(0.068, segs=36) | scale(0.88, 0.88, 1.35) | move(0.50, 0, 4.075) | mat("lamp_glow_mat", color=(1.0, 0.80, 0.42), emissive=(1.0, 0.72, 0.28), emissive_strength=2.6, roughness=0.18) | smooth(angle=45, weighted=true)
+sodium_glow_ring = torus(0.096, 0.012, segs=32) | move(0.50, 0, 4.118) | mat("lamp_glow_mat", color=(1.0, 0.80, 0.42), emissive=(1.0, 0.72, 0.28), emissive_strength=2.0, roughness=0.20) | smooth(angle=45, weighted=true)
+group("lamp_glow", ["sodium_core", "sodium_glow_ring"], pivot=(0.50, 0, 4.10))

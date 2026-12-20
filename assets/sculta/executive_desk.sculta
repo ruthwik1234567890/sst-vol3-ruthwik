@@ -1,0 +1,264 @@
+# Executive Desk (2.20m wide x 1.00m deep x 0.78m top height, front -Y, grounded z0=0)
+# High-detail architectural desk with smoked glass top, cantilevered trestle legs,
+# suspended walnut credenza, ultrabook laptop, articulated brass desk lamp, nameplate, blotter & organizer.
+
+# --- Helpers ---
+def _round_rect(hx, hy, r, n=10) = (
+  [(hx - r + r * cos(pi * 0.5 * i / (n - 1)), hy - r + r * sin(pi * 0.5 * i / (n - 1))) for i in range(n)] +
+  [(-hx + r - r * sin(pi * 0.5 * i / (n - 1)), hy - r + r * cos(pi * 0.5 * i / (n - 1))) for i in range(n)] +
+  [(-hx + r - r * cos(pi * 0.5 * i / (n - 1)), -hy + r - r * sin(pi * 0.5 * i / (n - 1))) for i in range(n)] +
+  [(hx - r + r * sin(pi * 0.5 * i / (n - 1)), -hy + r - r * cos(pi * 0.5 * i / (n - 1))) for i in range(n)]
+)
+
+def _bolt_z(r=0.009, h=0.008, x=0, y=0, z=0) = union([
+  cyl(r, h, segs=6, at=(x, y, z)),
+  cyl(r * 1.35, h * 0.35, segs=20, at=(x, y, z - h * 0.32))
+])
+
+# --- 1. Smoked-Glass Architectural Top (z = 0.752..0.780) ---
+glass_top = extrude2d(_round_rect(1.10, 0.50, 0.045, n=12), 0.752, 0.780) | bevel("all", 0.007, segs=3) | mat("smoked_glass", color=(0.11, 0.15, 0.19), alpha=0.52, roughness=0.10, metallic=0.25) | smooth(angle=34, weighted=true)
+
+# --- 2. Brushed-Aluminum Perimeter Frame & Recessed Cable Grommet ---
+_alu_outer = _round_rect(1.06, 0.46, 0.035, n=10)
+_alu_inner = _round_rect(0.99, 0.39, 0.025, n=10)
+_alu_frame_ring = extrude2d(_alu_outer, 0.718, 0.752, holes=[_alu_inner]) | bevel("all", 0.004, segs=2)
+
+# Cross ribs inside frame under glass
+_alu_ribs = union([
+  box(0.032, 0.80, 0.028, at=(-0.42, 0, 0.734)) | bevel("all", 0.003, segs=2),
+  box(0.032, 0.80, 0.028, at=(0.0, 0, 0.734)) | bevel("all", 0.003, segs=2),
+  box(0.032, 0.80, 0.028, at=(0.42, 0, 0.734)) | bevel("all", 0.003, segs=2),
+  box(1.98, 0.032, 0.028, at=(0, -0.18, 0.734)) | bevel("all", 0.003, segs=2),
+  box(1.98, 0.032, 0.028, at=(0, 0.18, 0.734)) | bevel("all", 0.003, segs=2)
+])
+
+# Recessed brass/aluminum standoff pucks between frame and glass
+_standoffs = union([
+  cyl(0.022, 0.012, segs=28, at=(-0.94, -0.36, 0.748)),
+  cyl(0.022, 0.012, segs=28, at=(0.0, -0.36, 0.748)),
+  cyl(0.022, 0.012, segs=28, at=(0.94, -0.36, 0.748)),
+  cyl(0.022, 0.012, segs=28, at=(-0.94, 0.36, 0.748)),
+  cyl(0.022, 0.012, segs=28, at=(0.0, 0.36, 0.748)),
+  cyl(0.022, 0.012, segs=28, at=(0.94, 0.36, 0.748))
+])
+
+# Corner L-clamp brackets with bolts
+_corner_bolts = union([
+  _bolt_z(0.008, 0.008, sx, -0.42, 0.715) for sx in [-1.02, -0.82, 0.82, 1.02]
+] + [
+  _bolt_z(0.008, 0.008, sx, 0.42, 0.715) for sx in [-1.02, -0.82, 0.82, 1.02]
+])
+
+alu_frame = union([_alu_frame_ring, _alu_ribs, _standoffs, _corner_bolts]) | mat("brushed_alu", color=(0.74, 0.76, 0.79), metallic=0.88, roughness=0.24) | smooth(angle=32, weighted=true)
+
+# Recessed cable grommet at back-center (x=0.0, y=0.33, z=0.750..0.782)
+_grom_outer = pipe(0.048, 0.036, 0.032, segs=48, at=(0.0, 0.33, 0.766))
+_grom_flange = pipe(0.056, 0.036, 0.006, segs=48, at=(0.0, 0.33, 0.781))
+_grom_inner = pipe(0.036, 0.028, 0.024, segs=36, at=(0.0, 0.33, 0.768))
+_grom_cap = cyl(0.034, 0.005, segs=36, at=(0.0, 0.33, 0.779)) | cut(box(0.048, 0.016, 0.02, at=(0.0, 0.342, 0.779)))
+cable_grommet = union([_grom_outer, _grom_flange, _grom_inner, _grom_cap]) | mat("dark_chrome", color=(0.24, 0.25, 0.27), metallic=0.90, roughness=0.26) | smooth(angle=36, weighted=true)
+
+# --- 3. Sculptural Dark-Steel Cantilevered Trestle Legs ---
+def _make_leg_frame(lx) = union([
+  # Wide beveled foot skid resting on leveling feet (z=0.022..0.068)
+  box(0.088, 0.86, 0.046, at=(lx, 0.0, 0.045)) | bevel("all", 0.008, segs=2),
+  # Sculptural front cantilevered angled strut
+  loft([
+    (0.062, [(lx - 0.036, -0.32), (lx + 0.036, -0.32), (lx + 0.036, -0.22), (lx - 0.036, -0.22)]),
+    (0.38,  [(lx - 0.032, -0.14), (lx + 0.032, -0.14), (lx + 0.032, -0.05), (lx - 0.032, -0.05)]),
+    (0.718, [(lx - 0.040, -0.36), (lx + 0.040, -0.36), (lx + 0.040, -0.26), (lx - 0.040, -0.26)])
+  ], segs=24),
+  # Sculptural rear vertical-swept strut
+  loft([
+    (0.062, [(lx - 0.036, 0.24), (lx + 0.036, 0.24), (lx + 0.036, 0.34), (lx - 0.036, 0.34)]),
+    (0.38,  [(lx - 0.032, 0.10), (lx + 0.032, 0.10), (lx + 0.032, 0.19), (lx - 0.032, 0.19)]),
+    (0.718, [(lx - 0.040, 0.28), (lx + 0.040, 0.28), (lx + 0.040, 0.38), (lx - 0.040, 0.38)])
+  ], segs=24),
+  # Upper cantilever saddle bar supporting frame
+  box(0.096, 0.84, 0.038, at=(lx, 0.0, 0.700)) | bevel("all", 0.006, segs=2),
+  # Gusset collar node at waist where front & rear struts converge
+  box(0.088, 0.30, 0.056, at=(lx, 0.025, 0.38)) | bevel("all", 0.007, segs=2),
+  # Tension tie rods inside trestle
+  cyl(0.011, 0.56, segs=20, axis=y, at=(lx, 0.02, 0.20)),
+  cyl(0.011, 0.62, segs=20, axis=y, at=(lx, 0.02, 0.58)),
+  # Bolt bosses at waist node
+  cyl(0.012, 0.104, segs=18, axis=x, at=(lx, -0.07, 0.38)),
+  cyl(0.012, 0.104, segs=18, axis=x, at=(lx, 0.12, 0.38))
+])
+
+# Horizontal cross-brace & central modesty beam tying left & right trestles
+_cross_beam = union([
+  box(1.74, 0.058, 0.068, at=(0, 0.025, 0.38)) | bevel("all", 0.008, segs=2),
+  box(1.74, 0.042, 0.042, at=(0, 0.20, 0.65)) | bevel("all", 0.006, segs=2),
+  # Twin angled diagonal braces from waist center to upper beam
+  box(0.56, 0.024, 0.028, at=(0, 0, 0)) | rot(0, -28, 0) | move(-0.24, 0.08, 0.52),
+  box(0.56, 0.024, 0.028, at=(0, 0, 0)) | rot(0, 28, 0) | move(0.24, 0.08, 0.52),
+  # Center bracket collar
+  box(0.11, 0.085, 0.092, at=(0, 0.025, 0.38)) | bevel("all", 0.007, segs=2),
+  # Flange plates bolted at x=±0.86
+  box(0.018, 0.12, 0.11, at=(-0.815, 0.025, 0.38)) | bevel("all", 0.003, segs=2),
+  box(0.018, 0.12, 0.11, at=(0.815, 0.025, 0.38)) | bevel("all", 0.003, segs=2)
+])
+
+# 4 adjustable leveling feet resting at z0=0
+def _make_level_foot(fx, fy) = revolve([
+  (0.000, 0.000),
+  (0.036, 0.000),
+  (0.036, 0.007),
+  (0.031, 0.012),
+  (0.018, 0.015),
+  (0.018, 0.022),
+  (0.024, 0.022),
+  (0.024, 0.028),
+  (0.000, 0.028)
+], segs=36) | move(fx, fy, 0.0)
+
+_level_feet = union([
+  _make_level_foot(-0.86, -0.36),
+  _make_level_foot(-0.86, 0.36),
+  _make_level_foot(0.86, -0.36),
+  _make_level_foot(0.86, 0.36)
+])
+
+trestle_legs = union([_make_leg_frame(-0.86), _make_leg_frame(0.86), _cross_beam, _level_feet]) | mat("dark_steel", color=(0.14, 0.15, 0.17), metallic=0.78, roughness=0.34) | smooth(angle=32, weighted=true)
+
+# --- 4. Suspended Walnut Drawer Credenza (right underside) ---
+# x in [0.34, 0.82], y in [-0.40, 0.42], z in [0.30, 0.708]
+_cred_body = box(0.46, 0.80, 0.40, at=(0.58, 0.01, 0.50)) | bevel("all", 0.008, segs=2)
+_cred_shadow_cuts = union([
+  box(0.44, 0.025, 0.012, at=(0.58, -0.39, 0.435)),
+  box(0.44, 0.025, 0.012, at=(0.58, -0.39, 0.568))
+])
+_drawer_fronts = union([
+  box(0.436, 0.024, 0.118, at=(0.58, -0.396, 0.368)) | bevel("all", 0.004, segs=2),
+  box(0.436, 0.024, 0.118, at=(0.58, -0.396, 0.502)) | bevel("all", 0.004, segs=2),
+  box(0.436, 0.024, 0.118, at=(0.58, -0.396, 0.635)) | bevel("all", 0.004, segs=2)
+])
+walnut_credenza = union([_cred_body | cut(_cred_shadow_cuts), _drawer_fronts]) | mat("walnut", color=(0.25, 0.14, 0.08), metallic=0.05, roughness=0.40) | smooth(angle=30, weighted=true)
+
+# Recessed metallic bar pulls, lock cylinder & hanger brackets
+def _make_pull(pz) = union([
+  box(0.14, 0.010, 0.010, at=(0.58, -0.424, pz)) | bevel("all", 0.002, segs=2),
+  cyl(0.0045, 0.022, segs=16, axis=y, at=(0.525, -0.414, pz)),
+  cyl(0.0045, 0.022, segs=16, axis=y, at=(0.635, -0.414, pz))
+])
+_cred_pulls = union([_make_pull(0.375), _make_pull(0.508), _make_pull(0.642)])
+_cred_lock = cyl(0.011, 0.014, segs=24, axis=y, at=(0.74, -0.409, 0.655))
+_cred_hangers = union([
+  box(0.032, 0.032, 0.032, at=(0.40, -0.30, 0.708)) | bevel("all", 0.003, segs=2),
+  box(0.032, 0.032, 0.032, at=(0.40, 0.32, 0.708)) | bevel("all", 0.003, segs=2),
+  box(0.032, 0.032, 0.032, at=(0.76, -0.30, 0.708)) | bevel("all", 0.003, segs=2),
+  box(0.032, 0.032, 0.032, at=(0.76, 0.32, 0.708)) | bevel("all", 0.003, segs=2)
+])
+credenza_hardware = union([_cred_pulls, _cred_lock, _cred_hangers]) | mat("brushed_alu", color=(0.74, 0.76, 0.79), metallic=0.88, roughness=0.24) | smooth(angle=35, weighted=true)
+
+# --- 5. Slim Open Ultrabook Laptop (x = 0.56, y = -0.06, resting on z = 0.780) ---
+_lap_x = 0.56
+_lap_y = -0.06
+_lap_base = box(0.32, 0.22, 0.011, at=(_lap_x, _lap_y, 0.7855)) | bevel("all", 0.0035, segs=2)
+_lap_trackpad = box(0.11, 0.068, 0.002, at=(_lap_x, _lap_y - 0.066, 0.7915)) | bevel("all", 0.001, segs=1)
+_lap_hinge = cyl(0.0065, 0.24, segs=32, axis=x, at=(_lap_x, _lap_y + 0.106, 0.793))
+_lap_lid = box(0.32, 0.007, 0.21, at=(0, 0, 0.105)) | rot(18, 0, 0) | move(_lap_x, _lap_y + 0.108, 0.793)
+_lap_lid_bev = _lap_lid | bevel("all", 0.0025, segs=2)
+laptop_body = union([_lap_base, _lap_trackpad, _lap_hinge, _lap_lid_bev]) | mat("laptop_alu", color=(0.68, 0.70, 0.73), metallic=0.88, roughness=0.24) | smooth(angle=34, weighted=true)
+
+# Chiclet keyboard keycaps (5 rows x 14 cols = 70 beveled keys)
+_lap_keys = union(
+  [box(0.0145, 0.0135, 0.0035, at=(_lap_x - 0.117 + col * 0.018, _lap_y + 0.070, 0.792)) | bevel("all", 0.0008, segs=1) for col in range(14)] +
+  [box(0.0145, 0.0135, 0.0035, at=(_lap_x - 0.117 + col * 0.018, _lap_y + 0.0525, 0.792)) | bevel("all", 0.0008, segs=1) for col in range(14)] +
+  [box(0.0145, 0.0135, 0.0035, at=(_lap_x - 0.117 + col * 0.018, _lap_y + 0.035, 0.792)) | bevel("all", 0.0008, segs=1) for col in range(14)] +
+  [box(0.0145, 0.0135, 0.0035, at=(_lap_x - 0.117 + col * 0.018, _lap_y + 0.0175, 0.792)) | bevel("all", 0.0008, segs=1) for col in range(14)] +
+  [box(0.0145, 0.0135, 0.0035, at=(_lap_x - 0.117 + col * 0.018, _lap_y + 0.000, 0.792)) | bevel("all", 0.0008, segs=1) for col in range(14)]
+)
+laptop_keys = _lap_keys | mat("laptop_keys", color=(0.08, 0.09, 0.10), metallic=0.15, roughness=0.45)
+
+laptop_screen = box(0.296, 0.003, 0.186, at=(0, -0.0035, 0.106)) | rot(18, 0, 0) | move(_lap_x, _lap_y + 0.108, 0.793) | mat("laptop_screen", color=(0.08, 0.14, 0.24), emissive=(0.12, 0.24, 0.42), emissive_strength=0.75, roughness=0.12)
+
+# --- 6. Articulated Brass Architect Desk Lamp (x = -0.80, y = 0.10) ---
+_lamp_bx = -0.80
+_lamp_by = 0.10
+_lamp_base = revolve([
+  (0.000, 0.000), (0.096, 0.000), (0.096, 0.014), (0.086, 0.024),
+  (0.076, 0.026), (0.068, 0.036), (0.034, 0.044), (0.022, 0.062),
+  (0.020, 0.095), (0.026, 0.102), (0.020, 0.110), (0.000, 0.110)
+], segs=48) | move(_lamp_bx, _lamp_by, 0.780)
+
+# Lower twin parallel rods rising toward back-left then angling up
+_lamp_arm_low = union([
+  tube([(_lamp_bx - 0.012, _lamp_by, 0.885), (-0.82, 0.16, 1.06), (-0.79, 0.11, 1.19)], r=0.006),
+  tube([(_lamp_bx + 0.012, _lamp_by, 0.885), (-0.79, 0.16, 1.06), (-0.76, 0.11, 1.19)], r=0.006),
+  # Lower swivel collar
+  cyl(0.024, 0.032, segs=32, axis=x, at=(_lamp_bx, _lamp_by, 0.885)),
+  # Elbow joint with wingnut
+  cyl(0.022, 0.046, segs=32, axis=x, at=(-0.775, 0.11, 1.19)),
+  box(0.008, 0.038, 0.014, at=(-0.742, 0.11, 1.19)) | bevel("all", 0.002, segs=1),
+  # Tension spring rings along lower arm
+  torus(0.014, 0.0032, segs=24) | rot(24, 0, 0) | move(-0.80, 0.138, 0.96),
+  torus(0.014, 0.0032, segs=24) | rot(24, 0, 0) | move(-0.80, 0.144, 0.98),
+  torus(0.014, 0.0032, segs=24) | rot(24, 0, 0) | move(-0.80, 0.150, 1.00)
+])
+
+# Upper boom arm extending forward to shade at (-0.74, -0.15, 1.12)
+_lamp_arm_up = union([
+  tube([(-0.775, 0.11, 1.19), (-0.755, -0.02, 1.24), (-0.74, -0.15, 1.20)], r=0.0075),
+  cyl(0.020, 0.028, segs=32, at=(-0.74, -0.15, 1.20))
+])
+
+# Flared brass dome shade centered at (-0.74, -0.15, 1.12)
+_lamp_shade = revolve([
+  (0.018, 0.095), (0.036, 0.092), (0.042, 0.072),
+  (0.068, 0.052), (0.092, 0.022), (0.104, -0.018),
+  (0.108, -0.028), (0.102, -0.028), (0.096, -0.016),
+  (0.084, 0.020), (0.060, 0.046), (0.032, 0.068),
+  (0.018, 0.084)
+], segs=56) | move(-0.74, -0.15, 1.12)
+
+desk_lamp_body = union([_lamp_base, _lamp_arm_low, _lamp_arm_up, _lamp_shade]) | mat("brass", color=(0.82, 0.64, 0.26), metallic=0.92, roughness=0.22) | smooth(angle=40, weighted=true)
+
+# Warm emissive bulb & inner diffuser grouped at (-0.74, -0.15, 1.12)
+lamp_bulb = sphere(0.028, segs=32) | move(-0.74, -0.15, 1.125) | mat("lamp_glow_mat", color=(1.0, 0.88, 0.62), emissive=(1.0, 0.78, 0.42), emissive_strength=2.2, roughness=0.20) | smooth(angle=45, weighted=true)
+lamp_diffuser = cyl(0.076, 0.008, segs=40, at=(-0.74, -0.15, 1.106)) | mat("lamp_glow_mat", color=(1.0, 0.88, 0.62), emissive=(1.0, 0.78, 0.42), emissive_strength=1.8, roughness=0.28)
+group("desk_lamp_glow", ["lamp_bulb", "lamp_diffuser"], pivot=(-0.74, -0.15, 1.12))
+
+# --- 7. Beveled Brass Nameplate (front-left, x=-0.38, y=-0.36) ---
+_np_plinth = loft([
+  (0.780, [(-0.50, -0.39), (-0.26, -0.39), (-0.26, -0.33), (-0.50, -0.33)]),
+  (0.842, [(-0.49, -0.365), (-0.27, -0.365), (-0.27, -0.345), (-0.49, -0.345)])
+], segs=16) | bevel("all", 0.003, segs=2)
+_np_bar = box(0.18, 0.008, 0.012, at=(0, 0, 0)) | rot(20, 0, 0) | move(-0.38, -0.378, 0.812)
+nameplate = union([_np_plinth, _np_bar]) | mat("brass", color=(0.82, 0.64, 0.26), metallic=0.92, roughness=0.22) | smooth(angle=32, weighted=true)
+
+# --- 8. Leather Blotter Pad (center, x=0.0, y=-0.12, z=0.780..0.788) ---
+blotter_pad = extrude2d(_round_rect(0.38, 0.24, 0.024, n=10), 0.780, 0.788) | move(0.0, -0.12, 0.0) | bevel("all", 0.0025, segs=2) | mat("leather", color=(0.14, 0.10, 0.08), metallic=0.04, roughness=0.64) | smooth(angle=36, weighted=true)
+
+# Brass corner protectors on blotter
+_blotter_corners = union([
+  box(0.036, 0.036, 0.0095, at=(-0.36, -0.34, 0.7845)) | bevel("all", 0.0015, segs=1),
+  box(0.036, 0.036, 0.0095, at=(0.36, -0.34, 0.7845)) | bevel("all", 0.0015, segs=1),
+  box(0.036, 0.036, 0.0095, at=(-0.36, 0.10, 0.7845)) | bevel("all", 0.0015, segs=1),
+  box(0.036, 0.036, 0.0095, at=(0.36, 0.10, 0.7845)) | bevel("all", 0.0015, segs=1)
+]) | mat("brass", color=(0.82, 0.64, 0.26), metallic=0.92, roughness=0.22)
+
+# --- 9. Stacked Desk Organizer Tray & Pen Cup (back-left, x=-0.52, y=0.24) ---
+_tray1 = box(0.28, 0.34, 0.026, at=(-0.52, 0.24, 0.793)) | bevel("all", 0.003, segs=2) | cut(box(0.252, 0.312, 0.022, at=(-0.52, 0.24, 0.800)))
+_tray2 = box(0.28, 0.34, 0.026, at=(-0.52, 0.26, 0.878)) | bevel("all", 0.003, segs=2) | cut(box(0.252, 0.312, 0.022, at=(-0.52, 0.26, 0.885)))
+_pen_cup = revolve([
+  (0.000, 0.000), (0.040, 0.000), (0.042, 0.008),
+  (0.044, 0.095), (0.042, 0.102), (0.036, 0.102),
+  (0.034, 0.012), (0.000, 0.012)
+], segs=40) | move(-0.26, 0.26, 0.780)
+organizer_wood = union([_tray1, _tray2, _pen_cup]) | mat("walnut", color=(0.25, 0.14, 0.08), metallic=0.05, roughness=0.40) | smooth(angle=34, weighted=true)
+
+# Brass riser posts & metallic pens
+_risers = union([
+  cyl(0.006, 0.072, segs=18, at=(-0.645, 0.105, 0.838)),
+  cyl(0.006, 0.072, segs=18, at=(-0.395, 0.105, 0.838)),
+  cyl(0.006, 0.072, segs=18, at=(-0.645, 0.395, 0.838)),
+  cyl(0.006, 0.072, segs=18, at=(-0.395, 0.395, 0.838))
+])
+_pens = union([
+  cyl(0.0042, 0.145, segs=16) | rot(14, -10, 0) | move(-0.255, 0.265, 0.865),
+  cyl(0.0040, 0.138, segs=16) | rot(-10, 14, 0) | move(-0.268, 0.252, 0.860),
+  cyl(0.0045, 0.150, segs=16) | rot(8, 12, 0) | move(-0.252, 0.254, 0.868)
+])
+organizer_brass = union([_risers, _pens]) | mat("brass", color=(0.82, 0.64, 0.26), metallic=0.92, roughness=0.22) | smooth(angle=36, weighted=true)

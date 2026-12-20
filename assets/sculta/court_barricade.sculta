@@ -1,0 +1,186 @@
+# Heavy Courtroom / Crowd-Control Steel Barricade with Sign Cradle & Amber Beacon
+# Grounded z0=0, front = -Y (glTF +Z), width 2.65m, frame height ~1.18m
+
+# Helpers
+def _bolt_hex_y(r, h) = cyl(r, h, segs=6, axis=y)
+def _bolt_hex_z(r, h) = cyl(r, h, segs=6)
+
+def _rivet_y(r, h) = cyl(r, h, segs=12, axis=y)
+
+# Chain link built at origin (oval ring made from two curved/beveled bars + end caps)
+def _chain_link_x(len_z=0.056, w_y=0.032, t=0.0065) = union([
+  cyl(t, len_z - w_y, segs=10) | move(0, w_y * 0.5, 0),
+  cyl(t, len_z - w_y, segs=10) | move(0, -w_y * 0.5, 0),
+  cyl(t, w_y, segs=10, axis=y) | move(0, 0, (len_z - w_y) * 0.5),
+  cyl(t, w_y, segs=10, axis=y) | move(0, 0, -(len_z - w_y) * 0.5),
+  sphere(t, segs=8) | move(0, w_y * 0.5, (len_z - w_y) * 0.5),
+  sphere(t, segs=8) | move(0, -w_y * 0.5, (len_z - w_y) * 0.5),
+  sphere(t, segs=8) | move(0, w_y * 0.5, -(len_z - w_y) * 0.5),
+  sphere(t, segs=8) | move(0, -w_y * 0.5, -(len_z - w_y) * 0.5)
+])
+
+# ─── 1. HEAVY TUBULAR STEEL BARRICADE FRAME (width 2.65m, z = 0.08..1.16) ────
+
+_frame_tubes = union([
+  # Main vertical side posts (x = +/-1.28, grounded flush on z=0.000 foot pads)
+  cyl(0.026, 1.14, segs=36) | move(-1.28, 0.02, 0.59),
+  cyl(0.026, 1.14, segs=36) | move(1.28, 0.02, 0.59),
+  # Grounded foot pad discs at z=0.000
+  cyl(0.036, 0.020, segs=28) | move(-1.28, 0.02, 0.010),
+  cyl(0.036, 0.020, segs=28) | move(1.28, 0.02, 0.010),
+  # Rounded corner elbow caps
+  sphere(0.027, segs=24) | move(-1.28, 0.02, 1.155),
+  sphere(0.027, segs=24) | move(1.28, 0.02, 1.155),
+  # Horizontal top rail (z = 1.14), lower mid rail (z = 0.42), bottom rail (z = 0.14)
+  cyl(0.024, 2.56, segs=36, axis=x) | move(0, 0.02, 1.14),
+  cyl(0.022, 2.56, segs=32, axis=x) | move(0, 0.02, 0.42),
+  cyl(0.024, 2.56, segs=36, axis=x) | move(0, 0.02, 0.14),
+  # Rear beacon mounting pedestal at (1.15, 0, 1.15)
+  cyl(0.056, 0.024, segs=36) | move(1.15, 0.0, 1.152),
+  box(0.11, 0.088, 0.018) | bevel("all", 0.004, segs=2) | move(1.15, 0.01, 1.146)
+])
+
+# Vertical steel picket balusters (lower band z=0.14..0.42 + full backing pickets behind sign)
+_pickets = union([
+  cyl(0.011, 0.98, segs=24) | move(-1.12 + i * 0.14, 0.02, 0.64)
+  for i in range(17)
+] + [
+  # Forged collar rings on each picket near bottom rail
+  cyl(0.015, 0.018, segs=20) | move(-1.12 + i * 0.14, 0.02, 0.18)
+  for i in range(17)
+] + [
+  cyl(0.015, 0.018, segs=20) | move(-1.12 + i * 0.14, 0.02, 0.38)
+  for i in range(17)
+])
+
+barricade_frame = union([_frame_tubes, _pickets]) | mat("steel_galv", color=(0.30, 0.32, 0.35), metallic=0.80, roughness=0.34) | smooth(angle=34, weighted=true)
+
+# Bolted corner gusset plates (4 corners with 4 hex bolts each)
+def _gusset(sx, sz) = union([
+  box(0.11, 0.012, 0.11) | bevel("all", 0.003, segs=2) | move(sx * 1.225, 0.044, sz),
+  _bolt_hex_y(0.007, 0.022) | move(sx * 1.195, 0.050, sz + 0.032),
+  _bolt_hex_y(0.007, 0.022) | move(sx * 1.255, 0.050, sz + 0.032),
+  _bolt_hex_y(0.007, 0.022) | move(sx * 1.195, 0.050, sz - 0.032),
+  _bolt_hex_y(0.007, 0.022) | move(sx * 1.255, 0.050, sz - 0.032)
+])
+
+corner_gussets = union([
+  _gusset(-1, 1.09), _gusset(1, 1.09),
+  _gusset(-1, 0.19), _gusset(1, 0.19)
+]) | mat("steel_dark", color=(0.16, 0.17, 0.19), metallic=0.82, roughness=0.32) | smooth(angle=30, weighted=true)
+
+# ─── 2. A-FRAME SUPPORT LEGS TUCKED CLEANLY BEHIND (y > 0.08, z0 = 0) ───────
+
+def _a_leg(lx) = union([
+  # Heavy bolted floor plate strictly behind y = 0.08 (y: 0.12 .. 0.56)
+  box(0.18, 0.44, 0.016) | bevel("all", 0.004, segs=2) | move(lx, 0.34, 0.008),
+  # 4 floor anchor bolts per plate
+  _bolt_hex_z(0.010, 0.020) | move(lx - 0.062, 0.17, 0.020),
+  _bolt_hex_z(0.010, 0.020) | move(lx + 0.062, 0.17, 0.020),
+  _bolt_hex_z(0.010, 0.020) | move(lx - 0.062, 0.50, 0.020),
+  _bolt_hex_z(0.010, 0.020) | move(lx + 0.062, 0.50, 0.020),
+  # Angled primary rear strut solidly connecting floor plate to rear frame clamp
+  box(0.044, 0.044, 0.96) | bevel("all", 0.006, segs=2) | rot(22, 0, 0) | move(lx, 0.270, 0.445),
+  # Lower horizontal tie-brace bolted cleanly to lower rail at y = 0.02
+  box(0.038, 0.42, 0.038) | bevel("all", 0.005, segs=2) | move(lx, 0.23, 0.140),
+  # Upper hinge clamp collar bridging solidly into rear of frame (y = 0.02..0.13)
+  box(0.064, 0.115, 0.064) | bevel("all", 0.006, segs=2) | move(lx, 0.075, 0.875),
+  # Pivot bolt through clamp
+  cyl(0.009, 0.078, segs=16, axis=x) | move(lx, 0.105, 0.875),
+  # Side gusset bracket on floor plate
+  box(0.014, 0.14, 0.11) | bevel("all", 0.003, segs=2) | move(lx - 0.032, 0.42, 0.068),
+  box(0.014, 0.14, 0.11) | bevel("all", 0.003, segs=2) | move(lx + 0.032, 0.42, 0.068)
+])
+
+rear_legs = union([_a_leg(-1.04), _a_leg(0.0), _a_leg(1.04)]) | mat("steel_dark", color=(0.16, 0.17, 0.19), metallic=0.82, roughness=0.32) | smooth(angle=30, weighted=true)
+
+# ─── 3. SIDE INTERLOCKING HOOKS & CHAIN LINKS ─────────────────────────────────
+
+def _side_hooks(sx) = union([
+  # Upper & lower welded interlocking hook brackets
+  box(0.048, 0.026, 0.022) | bevel("all", 0.004, segs=2) | move(sx * 1.302, 0.02, 0.94),
+  cyl(0.010, 0.064, segs=20) | move(sx * 1.318, 0.02, 0.918),
+  box(0.048, 0.026, 0.022) | bevel("all", 0.004, segs=2) | move(sx * 1.302, 0.02, 0.34),
+  cyl(0.010, 0.064, segs=20) | move(sx * 1.318, 0.02, 0.362),
+  # Hanging chain anchor eye ring at z = 0.82
+  cyl(0.018, 0.014, segs=24, axis=x) | move(sx * 1.304, 0.02, 0.82)
+])
+
+# Draped chain loop of 9 alternating oval links on each outer side
+def _chain_drape(sx) = union([
+  _chain_link_x(0.056, 0.032, 0.0065) | rot(0, 0, (i % 2) * 90) | move(sx * 1.316, 0.02, 0.785 - i * 0.042)
+  for i in range(9)
+])
+
+hooks_and_chains = union([
+  _side_hooks(-1), _side_hooks(1),
+  _chain_drape(-1), _chain_drape(1)
+]) | mat("chain_steel", color=(0.54, 0.57, 0.61), metallic=0.88, roughness=0.28) | smooth(angle=36, weighted=true)
+
+# ─── 4. FRONT RIVETED SIGN CRADLE centered at (0, -0.02, 0.78) ───────────────
+# Sized EXACTLY for 2.60m x 0.68m Court Stay Order board (x: -1.30..+1.30, z: 0.44..1.12)
+
+sign_cradle_frame = union([
+  # Recessed solid backing plate behind board
+  box(2.59, 0.012, 0.67) | move(0, -0.008, 0.78),
+  # Top & bottom U-channel flange lips framing board cleanly
+  box(2.63, 0.034, 0.024) | bevel("all", 0.004, segs=2) | move(0, -0.022, 1.122),
+  box(2.63, 0.034, 0.024) | bevel("all", 0.004, segs=2) | move(0, -0.022, 0.438),
+  # Left & right vertical clamping side lips
+  box(0.024, 0.034, 0.708) | bevel("all", 0.004, segs=2) | move(-1.304, -0.022, 0.78),
+  box(0.024, 0.034, 0.708) | bevel("all", 0.004, segs=2) | move(1.304, -0.022, 0.78)
+]) | mat("cradle_charcoal", color=(0.11, 0.12, 0.135), metallic=0.72, roughness=0.36) | smooth(angle=30, weighted=true)
+
+# Perimeter rivets along top, bottom, left, right flanges of sign cradle
+sign_rivets = union([
+  _rivet_y(0.0065, 0.006) | move(-1.24 + i * 0.124, -0.039, 1.122)
+  for i in range(21)
+] + [
+  _rivet_y(0.0065, 0.006) | move(-1.24 + i * 0.124, -0.039, 0.438)
+  for i in range(21)
+] + [
+  _rivet_y(0.0065, 0.006) | move(-1.304, -0.039, 0.48 + i * 0.12)
+  for i in range(6)
+] + [
+  _rivet_y(0.0065, 0.006) | move(1.304, -0.039, 0.48 + i * 0.12)
+  for i in range(6)
+]) | mat("rivet_alu", color=(0.72, 0.75, 0.79), metallic=0.90, roughness=0.22) | smooth(angle=40, weighted=true)
+
+# Subtle yellow/black hazard trim strips along lower rail (z = 0.14, front face)
+hazard_stripes = union([
+  box(0.14, 0.014, 0.044) | bevel("all", 0.002, segs=2) | move(-1.05 + i * 0.30, -0.006, 0.14)
+  for i in range(8)
+]) | mat("hazard_amber", color=(0.94, 0.64, 0.08), roughness=0.36, metallic=0.10) | smooth(angle=30, weighted=true)
+
+# ─── 5. TOP-MOUNTED AMBER WARNING BEACON (group "barricade_beacon") ──────────
+# Pivot = (1.15, 0, 1.16) — NO transmission=! Use alpha=0.55, roughness=0.14!
+
+beacon_base = union([
+  # Ribbed cylindrical base collar
+  cyl(0.058, 0.038, segs=40) | move(1.15, 0.0, 1.179),
+  cyl(0.062, 0.012, segs=40) | move(1.15, 0.0, 1.196),
+  cyl(0.054, 0.014, segs=40) | move(1.15, 0.0, 1.206)
+] + [
+  # 24 cooling/grip ribs around beacon base
+  box(0.005, 0.005, 0.028) | move(0.058, 0, 0) | rot(0, 0, i * 15) | move(1.15, 0.0, 1.179)
+  for i in range(24)
+] + [
+  # 4 retaining bezel screws
+  cyl(0.004, 0.008, segs=10) | move(1.15 + 0.046 * cos((45 + i * 90) * pi / 180), 0.046 * sin((45 + i * 90) * pi / 180), 1.206)
+  for i in range(4)
+]) | mat("beacon_base_dark", color=(0.09, 0.095, 0.105), metallic=0.45, roughness=0.42) | smooth(angle=34, weighted=true)
+
+# Internal rotating reflector emitter
+beacon_emitter = union([
+  cyl(0.020, 0.052, segs=24) | move(1.15, 0.0, 1.236),
+  box(0.024, 0.012, 0.042) | bevel("all", 0.004, segs=2) | move(1.15, -0.014, 1.238),
+  sphere(0.018, segs=20) | move(1.15, 0.0, 1.262)
+]) | mat("beacon_emitter", color=(1.0, 0.62, 0.12), emissive=(1.0, 0.55, 0.08), emissive_strength=2.6, roughness=0.18) | smooth(angle=40, weighted=true)
+
+# Translucent amber dome (alpha=0.55, roughness=0.14, NO transmission!)
+beacon_dome = union([
+  cyl(0.048, 0.068, segs=40) | move(1.15, 0.0, 1.242),
+  sphere(0.048, segs=36) | scale(1.0, 1.0, 0.72) | move(1.15, 0.0, 1.274)
+]) | mat("amber_dome", color=(0.98, 0.52, 0.06), emissive=(0.85, 0.40, 0.04), emissive_strength=0.45, roughness=0.14, alpha=0.55) | smooth(angle=44, weighted=true)
+
+group("barricade_beacon", ["beacon_base", "beacon_emitter", "beacon_dome"], pivot=(1.15, 0, 1.16))

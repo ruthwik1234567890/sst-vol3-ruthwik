@@ -1,0 +1,482 @@
+# Vikram — Mall Tycoon Sponsor (1.82m, broader sloped shoulders)
+# Pass 2 Anatomical Resculpt — Standing upright on z=0, facing -Y (glTF +Z), left=+X, right=-X
+
+def ring(rx, ry, cx=0, cy=0, n=36) = [
+  (cx + rx * cos(2 * pi * i / n), cy + ry * sin(2 * pi * i / n))
+  for i in range(n)
+]
+
+def torso_ring(rx, ry, cy=0, flat_back=0.15, chest_bump=0.0, spine_dip=0.0, n=48) = [
+  (
+    rx * cos(2 * pi * i / n),
+    cy + ry * sin(2 * pi * i / n)
+      * (1.0 - flat_back * max(0, sin(2 * pi * i / n)))
+      + chest_bump * max(0, -sin(2 * pi * i / n)) * pow(2.7182818, -pow((abs(cos(2 * pi * i / n)) - 0.34) / 0.24, 2))
+      - spine_dip * max(0, sin(2 * pi * i / n)) * pow(2.7182818, -pow(cos(2 * pi * i / n) / 0.14, 2))
+  )
+  for i in range(n)
+]
+
+def trouser_ring(rx, ry, cx=0, cy=0, crease=0.0055, n=40) = [
+  (
+    cx + rx * cos(2 * pi * i / n),
+    cy + (ry + crease * pow(abs(sin(2 * pi * i / n)), 10)) * sin(2 * pi * i / n)
+  )
+  for i in range(n)
+]
+
+# Multi-harmonic anatomical head cross-section
+def face_ring(rx, ry_f, ry_b, cy=0, orbit=0.0, brow=0.0, cheek=0.0, temple=0.0, nose_r=0.0, chin=0.0, cleft=0.0, n=56) = [
+  (
+    rx * cos(2 * pi * i / n)
+      * (1.0
+        + cheek * max(0, -sin(2 * pi * i / n) + 0.15) * pow(2.7182818, -pow((abs(cos(2 * pi * i / n)) - 0.62) / 0.20, 2))
+        - temple * max(0, -sin(2 * pi * i / n) + 0.35) * pow(2.7182818, -pow((abs(cos(2 * pi * i / n)) - 0.86) / 0.16, 2))
+      ),
+    cy
+      + ry_b * max(0, sin(2 * pi * i / n))
+      - (
+          ry_f * max(0, -sin(2 * pi * i / n))
+          - orbit * max(0, -sin(2 * pi * i / n)) * pow(2.7182818, -pow((abs(cos(2 * pi * i / n)) - 0.37) / 0.15, 2))
+          + brow * max(0, -sin(2 * pi * i / n)) * pow(2.7182818, -pow((abs(cos(2 * pi * i / n)) - 0.32) / 0.24, 2))
+          + nose_r * max(0, -sin(2 * pi * i / n)) * pow(2.7182818, -pow(cos(2 * pi * i / n) / 0.11, 2))
+          + chin * max(0, -sin(2 * pi * i / n)) * pow(2.7182818, -pow(cos(2 * pi * i / n) / 0.22, 2))
+          - cleft * max(0, -sin(2 * pi * i / n)) * pow(2.7182818, -pow(cos(2 * pi * i / n) / 0.055, 2))
+        )
+  )
+  for i in range(n)
+]
+
+# Curved finger loft tilted inward/forward for natural relaxed hand curl
+def make_curled_finger(s, x0, y0, z0, seg_len, r0, curl_x, curl_y) = loft([
+  (z0 - seg_len * 1.00, ring(r0 * 0.60, r0 * 0.65, cx=x0 - s * curl_x * 1.00, cy=y0 + curl_y * 0.55, n=14)),
+  (z0 - seg_len * 0.72, ring(r0 * 0.76, r0 * 0.82, cx=x0 - s * curl_x * 0.55, cy=y0 + curl_y * 0.35, n=14)),
+  (z0 - seg_len * 0.38, ring(r0 * 0.90, r0 * 0.94, cx=x0 - s * curl_x * 0.20, cy=y0 + curl_y * 0.15, n=14)),
+  (z0,                  ring(r0,        r0 * 1.04, cx=x0,                     cy=y0,                   n=14))
+], segs=14)
+
+# ========================
+# HIPS (pelvis, belt, loops, multi-piece gold buckle)
+# ========================
+pelvis = loft([
+  (0.855, torso_ring(0.168, 0.114, cy=0.005, n=44)),
+  (0.890, torso_ring(0.166, 0.112, cy=0.004, n=44)),
+  (0.925, torso_ring(0.162, 0.109, cy=0.002, n=44)),
+  (0.960, torso_ring(0.158, 0.106, cy=0.001, n=44)),
+  (0.990, torso_ring(0.156, 0.104, cy=0.000, n=44)),
+  (1.024, torso_ring(0.152, 0.101, cy=0.000, n=44))
+], segs=44) | mat("navy_trouser", color=(0.06, 0.09, 0.18), roughness=0.66) | smooth(angle=45, weighted=true)
+
+belt = loft([
+  (0.964, torso_ring(0.158, 0.106, cy=0.000, n=44)),
+  (0.968, torso_ring(0.161, 0.109, cy=0.000, n=44)),
+  (0.998, torso_ring(0.161, 0.109, cy=0.000, n=44)),
+  (1.002, torso_ring(0.157, 0.105, cy=0.000, n=44))
+], segs=44) | mat("leather_dark", color=(0.07, 0.06, 0.06), roughness=0.26, metallic=0.05) | smooth(angle=32, weighted=true)
+
+_loop_f = box(0.011, 0.007, 0.042, at=(0.046, -0.107, 0.983)) | bevel("all", 0.0015, segs=2)
+_loop_s = box(0.007, 0.012, 0.042, at=(0.161, -0.005, 0.983)) | bevel("all", 0.0015, segs=2)
+_loop_b = box(0.011, 0.007, 0.042, at=(0.0, 0.092, 0.983)) | bevel("all", 0.0015, segs=2)
+belt_loops = union([
+  _loop_f, _loop_f | mirror("x"),
+  _loop_s, _loop_s | mirror("x"),
+  _loop_b
+]) | mat("navy_trouser", color=(0.06, 0.09, 0.18), roughness=0.66) | smooth(angle=32, weighted=true)
+
+_bk_top = box(0.046, 0.008, 0.006, at=(0, -0.110, 0.998)) | bevel("all", 0.0014, segs=2)
+_bk_bot = box(0.046, 0.008, 0.006, at=(0, -0.110, 0.968)) | bevel("all", 0.0014, segs=2)
+_bk_l   = box(0.006, 0.008, 0.034, at=(0.020, -0.110, 0.983)) | bevel("all", 0.0014, segs=2)
+_bk_r   = box(0.006, 0.008, 0.034, at=(-0.020, -0.110, 0.983)) | bevel("all", 0.0014, segs=2)
+_bk_pin = cyl(0.0020, 0.020, segs=12, axis=x, at=(-0.008, -0.113, 0.983))
+belt_buckle = union([_bk_top, _bk_bot, _bk_l, _bk_r, _bk_pin]) | mat("gold_metal", color=(0.86, 0.68, 0.24), metallic=0.90, roughness=0.20) | smooth(angle=30, weighted=true)
+
+# ========================
+# TORSO (broader sloped trapezius shoulders, double-breasted navy power suit, peak lapels, gold tie+clip)
+# ========================
+jacket_body = loft([
+  (0.810, torso_ring(0.182, 0.126, cy=0.004, spine_dip=0.005, n=48)),
+  (0.850, torso_ring(0.178, 0.124, cy=0.003, spine_dip=0.006, n=48)),
+  (0.910, torso_ring(0.171, 0.122, cy=0.002, spine_dip=0.007, n=48)),
+  (0.975, torso_ring(0.165, 0.121, cy=0.001, spine_dip=0.007, n=48)),
+  (1.035, torso_ring(0.165, 0.121, cy=0.001, spine_dip=0.007, n=48)),
+  (1.110, torso_ring(0.175, 0.126, cy=0.002, chest_bump=0.006, spine_dip=0.006, n=48)),
+  (1.195, torso_ring(0.192, 0.131, cy=0.004, chest_bump=0.013, spine_dip=0.006, n=48)),
+  (1.280, torso_ring(0.207, 0.135, cy=0.005, chest_bump=0.017, spine_dip=0.005, n=48)),
+  (1.350, torso_ring(0.215, 0.132, cy=0.006, chest_bump=0.015, spine_dip=0.004, n=48)),
+  (1.398, torso_ring(0.212, 0.124, cy=0.007, chest_bump=0.008, n=48)),
+  (1.434, torso_ring(0.198, 0.114, cy=0.008, n=48)),
+  (1.460, torso_ring(0.172, 0.102, cy=0.009, n=48)),
+  (1.482, torso_ring(0.128, 0.088, cy=0.010, n=48)),
+  (1.500, torso_ring(0.078, 0.070, cy=0.010, n=48))
+], segs=48) | mat("navy_suit", color=(0.07, 0.11, 0.22), roughness=0.64) | smooth(angle=45, weighted=true)
+
+# Center back seam & double-breasted front edge
+_back_seam = sweep(
+  [(-0.002, -0.002), (0.002, -0.002), (0.002, 0.003), (-0.002, 0.003)],
+  bezier([(0, 0.100, 0.82), (0, 0.104, 1.02), (0, 0.114, 1.26), (0, 0.095, 1.47)], segs=22)
+)
+_front_edge = sweep(
+  [(-0.005, -0.004), (0.005, -0.004), (0.005, 0.006), (-0.005, 0.006)],
+  bezier([(0.036, -0.117, 0.82), (0.036, -0.116, 0.99), (0.036, -0.123, 1.155)], segs=18)
+)
+jacket_seams = union([_back_seam, _front_edge]) | mat("navy_suit_dark", color=(0.04, 0.07, 0.15), roughness=0.68) | smooth(angle=32, weighted=true)
+
+# Crisp white shirt front + placket
+_shirt_base = loft([
+  (1.185, ring(0.054, 0.089, cy=-0.030, n=36)),
+  (1.265, ring(0.062, 0.096, cy=-0.027, n=36)),
+  (1.350, ring(0.070, 0.101, cy=-0.022, n=36)),
+  (1.435, ring(0.072, 0.092, cy=-0.014, n=36)),
+  (1.496, ring(0.062, 0.064, cy=-0.002, n=36)),
+  (1.534, ring(0.056, 0.057, cy=0.002, n=36))
+], segs=36)
+_shirt_placket = box(0.026, 0.006, 0.240, at=(0, -0.122, 1.325)) | bevel("all", 0.001, segs=2)
+shirt_front = union([_shirt_base, _shirt_placket]) | mat("shirt_white", color=(0.95, 0.95, 0.94), roughness=0.46) | smooth(angle=40, weighted=true)
+
+# Shirt collar stand + spread wings
+_collar_band = loft([
+  (1.492, ring(0.060, 0.061, cy=0.001, n=36)),
+  (1.524, ring(0.058, 0.059, cy=0.002, n=36)),
+  (1.534, ring(0.057, 0.058, cy=0.002, n=36))
+], segs=36)
+_collar_wing = sweep(
+  [(-0.003, -0.012), (0.004, -0.012), (0.004, 0.018), (-0.003, 0.018)],
+  bezier([(0.056, 0.020, 1.520), (0.066, -0.034, 1.510), (0.056, -0.079, 1.492), (0.024, -0.102, 1.478)], segs=24),
+  scale_end=0.82
+) | mirror("x")
+shirt_collar = union([_collar_band, _collar_wing]) | mat("shirt_white", color=(0.95, 0.95, 0.94), roughness=0.46) | smooth(angle=38, weighted=true)
+
+# Commanding peak lapels + rolled collar
+_collar_roll = sweep(
+  [(-0.018, -0.008), (0.018, -0.008), (0.020, 0.008), (-0.020, 0.008)],
+  bezier([(-0.070, -0.026, 1.496), (-0.066, 0.052, 1.505), (0.0, 0.077, 1.509), (0.066, 0.052, 1.505), (0.070, -0.026, 1.496)], segs=30)
+)
+_lapel_main = sweep(
+  [(-0.030, -0.007), (0.030, -0.007), (0.032, 0.008), (-0.032, 0.008)],
+  bezier([(0.072, -0.046, 1.488), (0.092, -0.106, 1.404), (0.074, -0.132, 1.298), (0.046, -0.130, 1.208), (0.020, -0.124, 1.148)], segs=30),
+  scale_end=0.48
+) | mirror("x")
+_lapel_peak = box(0.048, 0.012, 0.032) | bevel("all", 0.002, segs=2) | rot(8, -38, 16) | move(0.094, -0.106, 1.416) | mirror("x")
+jacket_lapels = union([_collar_roll, _lapel_main, _lapel_peak]) | mat("navy_suit", color=(0.07, 0.11, 0.22), roughness=0.64) | smooth(angle=38, weighted=true)
+
+# Dimpled gold silk tie + gold tie clip
+_tie_knot = loft([
+  (1.458, ring(0.016, 0.013, cy=-0.104, n=24)),
+  (1.474, ring(0.022, 0.016, cy=-0.100, n=24)),
+  (1.490, ring(0.024, 0.017, cy=-0.096, n=24)),
+  (1.504, ring(0.019, 0.014, cy=-0.090, n=24))
+], segs=24)
+_tie_blade = loft([
+  (1.175, ring(0.005, 0.004, cy=-0.134, n=24)),
+  (1.202, ring(0.030, 0.009, cy=-0.136, n=24)),
+  (1.265, ring(0.028, 0.009, cy=-0.136, n=24)),
+  (1.340, ring(0.025, 0.009, cy=-0.133, n=24)),
+  (1.405, ring(0.020, 0.008, cy=-0.124, n=24)),
+  (1.462, ring(0.015, 0.007, cy=-0.105, n=24))
+], segs=24)
+tie = union([_tie_knot, _tie_blade]) | mat("tie_gold", color=(0.82, 0.65, 0.22), metallic=0.35, roughness=0.32) | smooth(angle=42, weighted=true)
+
+tie_clip = box(0.044, 0.006, 0.007) | bevel("all", 0.0012, segs=2) | move(0.0, -0.143, 1.320) | mat("gold_metal", color=(0.86, 0.68, 0.24), metallic=0.90, roughness=0.18) | smooth(angle=30, weighted=true)
+
+# Breast welt pocket + gold silk pocket square
+pocket_welt = box(0.076, 0.012, 0.014) | bevel("all", 0.002, segs=2) | rot(0, 8, 26) | move(0.116, -0.112, 1.340) | mat("navy_suit_dark", color=(0.04, 0.07, 0.15), roughness=0.68) | smooth(angle=32, weighted=true)
+_ps1 = box(0.034, 0.005, 0.026) | bevel("all", 0.001, segs=2) | rot(0, 6, 24) | move(0.108, -0.114, 1.354)
+_ps2 = box(0.028, 0.005, 0.021) | bevel("all", 0.001, segs=2) | rot(0, -10, 28) | move(0.126, -0.106, 1.352)
+pocket_square = union([_ps1, _ps2]) | mat("tie_gold", color=(0.82, 0.65, 0.22), metallic=0.35, roughness=0.34) | smooth(angle=35, weighted=true)
+
+# Hip flap pockets
+_flap = box(0.112, 0.014, 0.044) | bevel("all", 0.0025, segs=2) | rot(0, 4, 24) | move(0.106, -0.109, 0.942)
+hip_pockets = union([_flap, _flap | mirror("x")]) | mat("navy_suit_dark", color=(0.04, 0.07, 0.15), roughness=0.68) | smooth(angle=32, weighted=true)
+
+# Double-breasted 6 gold buttons + gold lapel pin
+_btns_l = [cyl(0.011, 0.007, segs=20, axis=y, at=(0.056, -0.124, z)) | bevel("all", 0.0012, segs=2) for z in [0.95, 1.04, 1.13]]
+_btns_r = [cyl(0.011, 0.007, segs=20, axis=y, at=(-0.056, -0.124, z)) | bevel("all", 0.0012, segs=2) for z in [0.95, 1.04, 1.13]]
+suit_buttons = union([union(_btns_l), union(_btns_r)]) | mat("gold_metal", color=(0.86, 0.68, 0.24), metallic=0.90, roughness=0.20) | smooth(angle=32, weighted=true)
+
+_pin_head = cyl(0.010, 0.005, segs=20, axis=y, at=(0.086, -0.126, 1.385)) | bevel("all", 0.0012, segs=2)
+_pin_stem = cyl(0.0022, 0.028, segs=10, axis=z, at=(0.086, -0.125, 1.368))
+lapel_pin = union([_pin_head, _pin_stem]) | mat("gold_metal", color=(0.86, 0.68, 0.24), metallic=0.90, roughness=0.18) | smooth(angle=32, weighted=true)
+
+# ========================
+# HEAD (Multi-harmonic sculpted face, stern brow, cheekbones, jaw, catchlights, slicked hair)
+# ========================
+neck = loft([
+  (1.478, torso_ring(0.074, 0.068, cy=0.006, flat_back=0.10, n=36)),
+  (1.504, torso_ring(0.062, 0.059, cy=0.004, flat_back=0.10, n=36)),
+  (1.532, ring(0.055, 0.056, cy=0.002, n=36)),
+  (1.562, ring(0.053, 0.055, cy=0.001, n=36)),
+  (1.590, ring(0.052, 0.055, cy=0.000, n=36)),
+  (1.612, ring(0.053, 0.055, cy=0.000, n=36))
+], segs=36) | mat("skin_vikram", color=(0.64, 0.45, 0.33), roughness=0.51) | smooth(angle=45, weighted=true)
+
+head_skull = loft([
+  (1.572, face_ring(0.025, 0.042, 0.028, cy=-0.036, chin=0.011, cleft=0.0025, n=56)),
+  (1.588, face_ring(0.040, 0.060, 0.044, cy=-0.028, chin=0.013, cleft=0.003, n=56)),
+  (1.606, face_ring(0.054, 0.074, 0.058, cy=-0.020, chin=0.006, n=56)),
+  (1.622, face_ring(0.065, 0.081, 0.070, cy=-0.013, n=56)),
+  (1.640, face_ring(0.071, 0.085, 0.080, cy=-0.008, cheek=0.06, n=56)),
+  (1.656, face_ring(0.076, 0.086, 0.087, cy=-0.005, cheek=0.12, nose_r=0.007, n=56)),
+  (1.670, face_ring(0.078, 0.087, 0.092, cy=-0.002, cheek=0.14, orbit=0.006, nose_r=0.010, n=56)),
+  (1.682, face_ring(0.079, 0.087, 0.095, cy=0.000, cheek=0.09, orbit=0.013, nose_r=0.012, n=56)),
+  (1.694, face_ring(0.079, 0.087, 0.096, cy=0.001, orbit=0.015, nose_r=0.011, n=56)),
+  (1.706, face_ring(0.078, 0.086, 0.096, cy=0.002, brow=0.012, temple=0.04, nose_r=0.007, n=56)),
+  (1.720, face_ring(0.077, 0.085, 0.095, cy=0.004, brow=0.006, temple=0.06, n=56)),
+  (1.738, face_ring(0.076, 0.084, 0.093, cy=0.005, temple=0.04, n=56)),
+  (1.758, face_ring(0.073, 0.081, 0.088, cy=0.006, n=56)),
+  (1.780, face_ring(0.064, 0.072, 0.078, cy=0.008, n=56)),
+  (1.798, face_ring(0.048, 0.054, 0.058, cy=0.010, n=56)),
+  (1.812, ring(0.025, 0.029, cy=0.010, n=56))
+], segs=56) | mat("skin_vikram", color=(0.64, 0.45, 0.33), roughness=0.51) | smooth(angle=45, weighted=true)
+
+# Integrated sculpted nose tip, alae nostrils & bridge
+_nose_bridge = loft([
+  (1.651, ring(0.010, 0.013, cy=-0.096, n=24)),
+  (1.662, ring(0.0115, 0.018, cy=-0.101, n=24)),
+  (1.674, ring(0.010, 0.015, cy=-0.098, n=24)),
+  (1.688, ring(0.008, 0.012, cy=-0.094, n=24)),
+  (1.704, ring(0.0085, 0.010, cy=-0.090, n=24))
+], segs=24)
+_nostril_wing = sphere(0.0082, segs=18) | scale(1.02, 1.15, 0.72) | move(0.011, -0.093, 1.659) | mirror("x")
+nose = union([_nose_bridge, _nostril_wing]) | mat("skin_vikram", color=(0.64, 0.45, 0.33), roughness=0.51) | smooth(angle=45, weighted=true)
+
+# Sharper stern eyebrows
+eyebrows = sweep(
+  [(-0.0032, -0.0032), (0.0032, -0.0032), (0.0042, 0.0042), (-0.0042, 0.0042)],
+  bezier([(0.013, -0.090, 1.702), (0.028, -0.089, 1.708), (0.045, -0.080, 1.707), (0.054, -0.072, 1.702)], segs=18),
+  scale_end=0.50
+) | mirror("x") | mat("hair_vikram", color=(0.11, 0.10, 0.10), roughness=0.48) | smooth(angle=42, weighted=true)
+
+# Upper & lower eyelids
+_lid_upper = sweep(
+  [(-0.0028, -0.0028), (0.0028, -0.0028), (0.0032, 0.0035), (-0.0032, 0.0035)],
+  bezier([(0.017, -0.079, 1.689), (0.029, -0.087, 1.697), (0.042, -0.078, 1.689)], segs=18),
+  scale_end=0.72
+) | mirror("x")
+_lid_lower = sweep(
+  [(-0.0022, -0.0022), (0.0022, -0.0022), (0.0022, 0.0028), (-0.0022, 0.0028)],
+  bezier([(0.018, -0.079, 1.688), (0.029, -0.086, 1.682), (0.041, -0.078, 1.688)], segs=16),
+  scale_end=0.78
+) | mirror("x")
+eyelids = union([_lid_upper, _lid_lower]) | mat("skin_vikram_lid", color=(0.50, 0.34, 0.24), roughness=0.48) | smooth(angle=44, weighted=true)
+
+# Expressive layered eyes with bright catchlight
+eyes_white = sphere(0.0108, segs=22) | scale(1.10, 0.72, 0.80) | move(0.029, -0.078, 1.690) | mirror("x") | mat("eye_white", color=(0.95, 0.95, 0.93), roughness=0.14) | smooth(angle=45, weighted=true)
+eyes_iris = sphere(0.0068, segs=18) | scale(1.0, 0.58, 1.0) | move(0.029, -0.0832, 1.690) | mirror("x") | mat("eye_iris_dark", color=(0.14, 0.09, 0.06), roughness=0.12) | smooth(angle=45, weighted=true)
+eyes_pupil = sphere(0.0038, segs=14) | scale(1.0, 0.54, 1.0) | move(0.029, -0.0856, 1.690) | mirror("x") | mat("eye_pupil", color=(0.02, 0.02, 0.02), roughness=0.08) | smooth(angle=45, weighted=true)
+eyes_catchlight = sphere(0.0014, segs=10) | move(0.031, -0.0870, 1.6922) | mirror("x") | mat("eye_catch", color=(0.99, 0.99, 1.00), roughness=0.06, emissive=(0.35, 0.35, 0.38)) | smooth(angle=45, weighted=true)
+
+# Clean watertight lips (zero micro-sliver warning!)
+_lip_upper = loft([
+  (1.628, ring(0.022, 0.006, cy=-0.087, n=28)),
+  (1.631, ring(0.023, 0.0075, cy=-0.089, n=28)),
+  (1.633, ring(0.018, 0.006, cy=-0.088, n=28))
+], segs=28)
+_lip_lower = loft([
+  (1.620, ring(0.017, 0.0055, cy=-0.087, n=28)),
+  (1.6235, ring(0.022, 0.0085, cy=-0.0895, n=28)),
+  (1.627, ring(0.020, 0.007, cy=-0.088, n=28))
+], segs=28)
+lips = union([_lip_upper, _lip_lower]) | mat("lips_vikram", color=(0.48, 0.30, 0.23), roughness=0.44) | smooth(angle=45, weighted=true)
+
+# Tucked sculpted ears
+_ear_base = sphere(0.021, segs=18) | scale(0.36, 0.70, 1.20) | move(0.077, 0.004, 1.682)
+_ear_helix = sweep(
+  [(-0.0038, -0.0038), (0.0038, -0.0038), (0.0038, 0.0038), (-0.0038, 0.0038)],
+  bezier([(0.078, -0.004, 1.699), (0.084, 0.010, 1.701), (0.085, 0.019, 1.684), (0.081, 0.013, 1.664)], segs=16),
+  scale_end=0.72
+)
+_ear_lobe = sphere(0.0084, segs=14) | scale(0.52, 0.82, 1.0) | move(0.078, 0.002, 1.658)
+ears = union([_ear_base, _ear_helix, _ear_lobe]) | mirror("x") | mat("skin_vikram", color=(0.64, 0.45, 0.33), roughness=0.51) | smooth(angle=45, weighted=true)
+
+# Slicked-back executive hair (full back coverage + sculpted swept-back ridges + nape + sideburns)
+_hair_cap = loft([
+  (1.662, ring(0.066, 0.064, cy=0.042, n=44)),
+  (1.692, ring(0.077, 0.078, cy=0.030, n=44)),
+  (1.724, ring(0.082, 0.091, cy=0.020, n=44)),
+  (1.754, ring(0.082, 0.097, cy=0.012, n=44)),
+  (1.782, ring(0.076, 0.090, cy=0.007, n=44)),
+  (1.804, ring(0.062, 0.075, cy=0.005, n=44)),
+  (1.820, ring(0.036, 0.046, cy=0.008, n=44))
+], segs=44)
+_slick_c = sweep(
+  [(-0.018, -0.009), (0.018, -0.009), (0.015, 0.009), (-0.015, 0.009)],
+  bezier([(0.0, -0.074, 1.770), (0.0, -0.030, 1.812), (0.0, 0.028, 1.812), (0.0, 0.072, 1.780)], segs=18),
+  scale_end=0.60
+)
+_slick_side = sweep(
+  [(-0.014, -0.008), (0.014, -0.008), (0.012, 0.008), (-0.012, 0.008)],
+  bezier([(0.028, -0.068, 1.768), (0.038, -0.022, 1.806), (0.042, 0.032, 1.800), (0.038, 0.072, 1.768)], segs=16),
+  scale_end=0.58
+) | mirror("x")
+_slick_temple = sweep(
+  [(-0.012, -0.007), (0.012, -0.007), (0.010, 0.007), (-0.010, 0.007)],
+  bezier([(0.056, -0.048, 1.756), (0.068, -0.004, 1.778), (0.068, 0.044, 1.768), (0.056, 0.072, 1.740)], segs=16),
+  scale_end=0.55
+) | mirror("x")
+_sideburn = box(0.011, 0.018, 0.046, at=(0.074, -0.022, 1.698)) | bevel("all", 0.0028, segs=2) | mirror("x")
+hair = union([_hair_cap, _slick_c, _slick_side, _slick_temple, _sideburn]) | mat("hair_vikram", color=(0.11, 0.10, 0.10), roughness=0.40) | smooth(angle=42, weighted=true)
+
+# ========================
+# ARMS, FOREARMS, LUXURY WATCH, GOLD CUFFLINKS & RELAXED 5-FINGER HANDS
+# (broader sloped shoulders + deeply nested deltoid caps + natural hang)
+# ========================
+def make_upper_arm(s) = union([
+  sphere(0.060, segs=26) | scale(0.86, 0.94, 0.92) | move(s * 0.186, 0.005, 1.398),
+  loft([
+    (1.165, ring(0.050, 0.051, cx=s * 0.230, cy=0.002, n=36)),
+    (1.215, ring(0.052, 0.053, cx=s * 0.226, cy=0.004, n=36)),
+    (1.275, ring(0.056, 0.057, cx=s * 0.220, cy=0.005, n=36)),
+    (1.340, ring(0.060, 0.061, cx=s * 0.212, cy=0.005, n=36)),
+    (1.395, ring(0.061, 0.062, cx=s * 0.198, cy=0.005, n=36)),
+    (1.434, ring(0.052, 0.054, cx=s * 0.182, cy=0.005, n=36))
+  ], segs=36)
+]) | mat("navy_suit", color=(0.07, 0.11, 0.22), roughness=0.64) | smooth(angle=45, weighted=true)
+
+upper_arm_L = make_upper_arm(1)
+upper_arm_R = make_upper_arm(-1)
+
+def make_sleeve(s) = loft([
+  (0.933, ring(0.039, 0.037, cx=s * 0.236, cy=-0.032, n=34)),
+  (0.972, ring(0.041, 0.039, cx=s * 0.236, cy=-0.026, n=34)),
+  (1.032, ring(0.044, 0.043, cx=s * 0.235, cy=-0.017, n=34)),
+  (1.095, ring(0.047, 0.047, cx=s * 0.233, cy=-0.008, n=34)),
+  (1.150, ring(0.049, 0.049, cx=s * 0.231, cy=-0.001, n=34)),
+  (1.188, ring(0.051, 0.051, cx=s * 0.230, cy=0.002, n=34))
+], segs=34) | mat("navy_suit", color=(0.07, 0.11, 0.22), roughness=0.64) | smooth(angle=45, weighted=true)
+
+def make_sleeve_btns(s) = union([
+  cyl(0.0046, 0.004, segs=12, axis=x, at=(s * 0.273, -0.020, z))
+  for z in [0.953, 0.967, 0.981]
+]) | mat("gold_metal", color=(0.86, 0.68, 0.24), metallic=0.90, roughness=0.20) | smooth(angle=32, weighted=true)
+
+sleeve_L = make_sleeve(1)
+sleeve_R = make_sleeve(-1)
+sleeve_btns_L = make_sleeve_btns(1)
+sleeve_btns_R = make_sleeve_btns(-1)
+
+def make_cuff(s) = loft([
+  (0.912, ring(0.033, 0.029, cx=s * 0.236, cy=-0.034, n=28)),
+  (0.928, ring(0.034, 0.030, cx=s * 0.236, cy=-0.033, n=28)),
+  (0.944, ring(0.035, 0.031, cx=s * 0.236, cy=-0.032, n=28))
+], segs=28) | mat("shirt_white", color=(0.95, 0.95, 0.94), roughness=0.46) | smooth(angle=35, weighted=true)
+
+def make_cufflink(s) = box(0.006, 0.013, 0.009, at=(s * 0.270, -0.032, 0.925)) | bevel("all", 0.0015, segs=2) | mat("gold_metal", color=(0.86, 0.68, 0.24), metallic=0.90, roughness=0.18) | smooth(angle=30, weighted=true)
+
+cuff_L = make_cuff(1)
+cuff_R = make_cuff(-1)
+cufflink_L = make_cufflink(1)
+cufflink_R = make_cufflink(-1)
+
+# Luxury gold-bezel wristwatch on left wrist
+_watch_strap = loft([
+  (0.916, ring(0.0345, 0.0305, cx=0.236, cy=-0.034, n=28)),
+  (0.931, ring(0.0345, 0.0305, cx=0.236, cy=-0.034, n=28))
+], segs=28) | mat("leather_dark", color=(0.07, 0.06, 0.06), roughness=0.28)
+_watch_case = cyl(0.015, 0.0085, segs=24, axis=x, at=(0.270, -0.034, 0.924)) | bevel("all", 0.0015, segs=2) | mat("gold_metal", color=(0.86, 0.68, 0.24), metallic=0.90, roughness=0.18)
+_watch_dial = cyl(0.012, 0.003, segs=20, axis=x, at=(0.2735, -0.034, 0.924)) | mat("watch_dial_navy", color=(0.05, 0.08, 0.18), roughness=0.16, metallic=0.25)
+_watch_crown = cyl(0.0026, 0.004, segs=10, axis=y, at=(0.271, -0.050, 0.924)) | mat("gold_metal", color=(0.86, 0.68, 0.24), metallic=0.90, roughness=0.18)
+watch_L = union([_watch_strap, _watch_case, _watch_dial, _watch_crown]) | smooth(angle=32, weighted=true)
+
+# Relaxed anatomical 5-finger hand
+def make_hand(s) = union([
+  loft([
+    (0.824, ring(0.014, 0.033, cx=s * 0.235, cy=-0.038, n=28)),
+    (0.844, ring(0.016, 0.036, cx=s * 0.236, cy=-0.037, n=28)),
+    (0.872, ring(0.018, 0.037, cx=s * 0.236, cy=-0.036, n=28)),
+    (0.900, ring(0.021, 0.031, cx=s * 0.236, cy=-0.035, n=28)),
+    (0.919, ring(0.023, 0.025, cx=s * 0.236, cy=-0.034, n=28))
+  ], segs=28),
+  make_curled_finger(s, s * 0.236, -0.063, 0.828, 0.066, 0.0078, 0.020, -0.004),
+  make_curled_finger(s, s * 0.235, -0.045, 0.828, 0.074, 0.0082, 0.025, -0.002),
+  make_curled_finger(s, s * 0.235, -0.028, 0.826, 0.069, 0.0077, 0.028,  0.000),
+  make_curled_finger(s, s * 0.236, -0.012, 0.822, 0.056, 0.0068, 0.029,  0.002),
+  loft([
+    (0.828, ring(0.0066, 0.0072, cx=s * 0.219, cy=-0.077, n=14)),
+    (0.852, ring(0.0084, 0.0092, cx=s * 0.225, cy=-0.069, n=14)),
+    (0.876, ring(0.0098, 0.0108, cx=s * 0.231, cy=-0.059, n=14)),
+    (0.900, ring(0.0112, 0.0126, cx=s * 0.235, cy=-0.048, n=14))
+  ], segs=14)
+]) | mat("skin_vikram", color=(0.64, 0.45, 0.33), roughness=0.51) | smooth(angle=45, weighted=true)
+
+hand_L = make_hand(1)
+hand_R = make_hand(-1)
+
+# ========================
+# LEGS, CREASED TROUSERS & DETAILED OXFORD SHOES
+# ========================
+def make_thigh(s) = loft([
+  (0.500, trouser_ring(0.066, 0.068, cx=s * 0.106, cy=0.004, crease=0.0055, n=40)),
+  (0.568, trouser_ring(0.072, 0.074, cx=s * 0.107, cy=0.004, crease=0.0055, n=40)),
+  (0.640, trouser_ring(0.078, 0.080, cx=s * 0.108, cy=0.004, crease=0.0055, n=40)),
+  (0.715, trouser_ring(0.084, 0.086, cx=s * 0.108, cy=0.004, crease=0.005, n=40)),
+  (0.790, trouser_ring(0.089, 0.091, cx=s * 0.107, cy=0.004, crease=0.004, n=40)),
+  (0.870, trouser_ring(0.093, 0.095, cx=s * 0.105, cy=0.004, crease=0.003, n=40)),
+  (0.950, trouser_ring(0.095, 0.097, cx=s * 0.102, cy=0.004, crease=0.002, n=40))
+], segs=40) | mat("navy_trouser", color=(0.06, 0.09, 0.18), roughness=0.66) | smooth(angle=42, weighted=true)
+
+thigh_L = make_thigh(1)
+thigh_R = make_thigh(-1)
+
+def make_shin(s) = loft([
+  (0.085, trouser_ring(0.051, 0.053, cx=s * 0.106, cy=0.012, crease=0.004, n=40)),
+  (0.116, trouser_ring(0.055, 0.057, cx=s * 0.106, cy=0.011, crease=0.005, n=40)),
+  (0.190, trouser_ring(0.056, 0.058, cx=s * 0.106, cy=0.012, crease=0.0055, n=40)),
+  (0.270, trouser_ring(0.060, 0.062, cx=s * 0.106, cy=0.011, crease=0.0055, n=40)),
+  (0.360, trouser_ring(0.065, 0.067, cx=s * 0.106, cy=0.009, crease=0.0055, n=40)),
+  (0.445, trouser_ring(0.067, 0.069, cx=s * 0.106, cy=0.006, crease=0.0055, n=40)),
+  (0.518, trouser_ring(0.067, 0.069, cx=s * 0.106, cy=0.004, crease=0.0055, n=40))
+], segs=40) | mat("navy_trouser", color=(0.06, 0.09, 0.18), roughness=0.66) | smooth(angle=42, weighted=true)
+
+shin_L_mesh = make_shin(1)
+shin_R_mesh = make_shin(-1)
+
+def make_shoe(s) = union([
+  loft([
+    (0.015, ring(0.045, 0.119, cx=s * 0.106, cy=-0.042, n=36)),
+    (0.026, ring(0.045, 0.117, cx=s * 0.106, cy=-0.040, n=36)),
+    (0.040, ring(0.043, 0.106, cx=s * 0.106, cy=-0.032, n=36)),
+    (0.056, ring(0.040, 0.085, cx=s * 0.106, cy=-0.016, n=36)),
+    (0.074, ring(0.039, 0.062, cx=s * 0.106, cy=0.000, n=36)),
+    (0.094, ring(0.041, 0.045, cx=s * 0.106, cy=0.012, n=36))
+  ], segs=36),
+  loft([
+    (0.004, ring(0.048, 0.123, cx=s * 0.106, cy=-0.042, n=36)),
+    (0.013, ring(0.048, 0.123, cx=s * 0.106, cy=-0.042, n=36)),
+    (0.016, ring(0.046, 0.121, cx=s * 0.106, cy=-0.042, n=36))
+  ], segs=36),
+  loft([
+    (0.000, ring(0.040, 0.042, cx=s * 0.106, cy=0.033, n=28)),
+    (0.016, ring(0.041, 0.043, cx=s * 0.106, cy=0.033, n=28))
+  ], segs=28),
+  sweep(
+    [(-0.0028, -0.0022), (0.0028, -0.0022), (0.0028, 0.0026), (-0.0028, 0.0026)],
+    [(s * 0.106 + 0.0478 * cos(2 * pi * i / 36), -0.042 + 0.1228 * sin(2 * pi * i / 36), 0.0155) for i in range(36)],
+    closed=true
+  ),
+  sweep(
+    [(-0.002, -0.002), (0.002, -0.002), (0.002, 0.002), (-0.002, 0.002)],
+    bezier([(s * 0.065, -0.090, 0.025), (s * 0.106, -0.098, 0.043), (s * 0.147, -0.090, 0.025)], segs=18)
+  ),
+  cyl(0.0022, 0.029, segs=10, axis=x, at=(s * 0.106, -0.058, 0.059)),
+  cyl(0.0022, 0.027, segs=10, axis=x, at=(s * 0.106, -0.048, 0.066)),
+  cyl(0.0022, 0.025, segs=10, axis=x, at=(s * 0.106, -0.038, 0.073)),
+  cyl(0.0022, 0.023, segs=10, axis=x, at=(s * 0.106, -0.028, 0.080))
+]) | mat("leather_dark", color=(0.07, 0.06, 0.06), roughness=0.24, metallic=0.06) | smooth(angle=36, weighted=true)
+
+shoe_L = make_shoe(1)
+shoe_R = make_shoe(-1)
+
+# ========================
+# NESTED JOINT HIERARCHY (exact 11 required groups & pivots)
+# ========================
+group("hips", ["pelvis", "belt", "belt_loops", "belt_buckle"], pivot=(0, 0, 0.94))
+group("hips/torso", ["jacket_body", "jacket_seams", "shirt_front", "shirt_collar", "jacket_lapels", "tie", "tie_clip", "pocket_welt", "pocket_square", "hip_pockets", "suit_buttons", "lapel_pin"], pivot=(0, 0, 1.00))
+group("hips/torso/head", ["neck", "head_skull", "nose", "eyebrows", "eyelids", "eyes_white", "eyes_iris", "eyes_pupil", "eyes_catchlight", "lips", "ears", "hair"], pivot=(0, 0, 1.51))
+group("hips/torso/arm_L", ["upper_arm_L"], pivot=(0.21, 0, 1.43))
+group("hips/torso/arm_L/forearm_L", ["sleeve_L", "sleeve_btns_L", "cuff_L", "cufflink_L", "watch_L", "hand_L"], pivot=(0.23, 0, 1.18))
+group("hips/torso/arm_R", ["upper_arm_R"], pivot=(-0.21, 0, 1.43))
+group("hips/torso/arm_R/forearm_R", ["sleeve_R", "sleeve_btns_R", "cuff_R", "cufflink_R", "hand_R"], pivot=(-0.23, 0, 1.18))
+group("hips/leg_L", ["thigh_L"], pivot=(0.105, 0, 0.94))
+group("hips/leg_L/shin_L", ["shin_L_mesh", "shoe_L"], pivot=(0.105, 0, 0.51))
+group("hips/leg_R", ["thigh_R"], pivot=(-0.105, 0, 0.94))
+group("hips/leg_R/shin_R", ["shin_R_mesh", "shoe_R"], pivot=(-0.105, 0, 0.51))

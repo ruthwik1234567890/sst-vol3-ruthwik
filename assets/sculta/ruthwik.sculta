@@ -1,0 +1,220 @@
+# Ruthwik — Co-Reporter (Blocky Roblox R15 style)
+# Palette & identity from legacy aarav: warm medium-brown skin, charcoal suit, off-white shirt, burgundy tie, dark hair, wristwatch.
+# Co-reporter addition: blue press lanyard & white/red PRESS ID badge on chest.
+# Coordinates: meters, Z-up, standing on z=0, facing -Y, left=+X, right=-X.
+
+# ========================
+# HIPS (pelvis, belt, buckle)
+# ========================
+pelvis = box(0.54, 0.27, 0.14, at=(0, 0, 0.95))
+  | bevel("all", 0.015, segs=2)
+  | mat("rbx_trouser_charcoal", color=(0.13, 0.14, 0.17), roughness=0.46)
+
+belt = box(0.556, 0.286, 0.044, at=(0, 0, 0.992))
+  | bevel("all", 0.008, segs=2)
+  | mat("rbx_leather_dark", color=(0.07, 0.06, 0.06), roughness=0.30)
+
+_bk_outer = box(0.082, 0.018, 0.052, at=(0, -0.144, 0.992))
+  | bevel("all", 0.004, segs=2)
+  | cut(box(0.052, 0.040, 0.028, at=(0, -0.144, 0.992)))
+_bk_pin = box(0.014, 0.016, 0.010, at=(-0.012, -0.149, 0.992))
+belt_buckle = union([_bk_outer, _bk_pin])
+  | mat("rbx_silver", color=(0.80, 0.80, 0.78), metallic=0.85, roughness=0.22)
+
+# ========================
+# TORSO (charcoal suit jacket, shirt V, lapels, burgundy tie & pocket square, buttons, press ID badge & lanyard)
+# ========================
+upper_torso = box(0.54, 0.27, 0.46, at=(0, 0, 1.25))
+  | bevel("all", 0.015, segs=2)
+  | mat("rbx_suit_charcoal", color=(0.17, 0.18, 0.22), roughness=0.44)
+
+shirt_front = box(0.165, 0.014, 0.24, at=(0, -0.134, 1.360))
+  | bevel("all", 0.004, segs=2)
+  | mat("rbx_shirt_white", color=(0.93, 0.92, 0.89), roughness=0.38)
+
+_lapel_L = box(0.062, 0.016, 0.27, at=(0, 0, 0))
+  | bevel("all", 0.004, segs=2)
+  | rot(0, 14, 0)
+  | move(0.095, -0.136, 1.350)
+_lapel_R = _lapel_L | mirror("x")
+_collar_back = box(0.28, 0.036, 0.022, at=(0, 0.095, 1.478))
+  | bevel("all", 0.005, segs=2)
+_welt_pocket = box(0.095, 0.014, 0.018, at=(0.175, -0.136, 1.325))
+  | bevel("all", 0.003, segs=2)
+_hip_flap_L = box(0.135, 0.012, 0.028, at=(0.165, -0.135, 1.075))
+  | bevel("all", 0.003, segs=2)
+_hip_flap_R = _hip_flap_L | mirror("x")
+jacket_details = union([_lapel_L, _lapel_R, _collar_back, _welt_pocket, _hip_flap_L, _hip_flap_R])
+  | mat("rbx_suit_dark", color=(0.11, 0.12, 0.15), roughness=0.46)
+
+_tie_knot = box(0.048, 0.020, 0.040, at=(0, -0.141, 1.448))
+  | bevel("all", 0.005, segs=2)
+_tie_blade = box(0.046, 0.016, 0.215, at=(0, -0.140, 1.322))
+  | bevel("all", 0.004, segs=2)
+_tie_tip = box(0.038, 0.016, 0.038, at=(0, 0, 0))
+  | bevel("all", 0.003, segs=2)
+  | rot(0, 45, 0)
+  | move(0, -0.140, 1.214)
+_pocket_sq = box(0.068, 0.012, 0.028, at=(0.175, -0.137, 1.344))
+  | bevel("all", 0.003, segs=2)
+tie_and_square = union([_tie_knot, _tie_blade, _tie_tip, _pocket_sq])
+  | mat("rbx_tie_burgundy", color=(0.50, 0.09, 0.14), roughness=0.36)
+
+_btn1 = cyl(0.014, 0.012, segs=16, axis=y, at=(0, -0.137, 1.155))
+_btn2 = cyl(0.014, 0.012, segs=16, axis=y, at=(0, -0.137, 1.090))
+suit_buttons = union([_btn1, _btn2])
+  | mat("rbx_horn_dark", color=(0.08, 0.07, 0.07), roughness=0.28)
+
+# Co-reporter Press ID Lanyard (blue webbing draped over shoulders + meeting at right-chest badge clip)
+_lan_front_R = tube([(-0.125, -0.143, 1.486), (-0.138, -0.144, 1.39), (-0.148, -0.146, 1.275)], r=0.011)
+_lan_front_L = tube([(0.125, -0.143, 1.486), (0.045, -0.148, 1.39), (-0.148, -0.147, 1.275)], r=0.011)
+_lan_top_R = tube([(-0.125, -0.143, 1.486), (-0.125, 0.0, 1.488), (-0.125, 0.140, 1.486)], r=0.010)
+_lan_top_L = tube([(0.125, -0.143, 1.486), (0.125, 0.0, 1.488), (0.125, 0.140, 1.486)], r=0.010)
+_lan_back = tube([(-0.125, 0.140, 1.486), (0, 0.143, 1.472), (0.125, 0.140, 1.486)], r=0.010)
+lanyard_strap = union([_lan_front_R, _lan_front_L, _lan_top_R, _lan_top_L, _lan_back])
+  | mat("rbx_lanyard_blue", color=(0.12, 0.42, 0.78), roughness=0.40)
+
+# Press ID Badge (white plastic card, blue header bar, red PRESS band, silver clip, dark photo square)
+_badge_card = box(0.112, 0.014, 0.136, at=(-0.148, -0.147, 1.192))
+  | bevel("all", 0.004, segs=2)
+  | mat("rbx_badge_white", color=(0.96, 0.96, 0.95), roughness=0.30)
+_badge_clip = box(0.028, 0.018, 0.026, at=(-0.148, -0.148, 1.268))
+  | bevel("all", 0.003, segs=2)
+  | mat("rbx_silver", color=(0.80, 0.80, 0.78), metallic=0.85, roughness=0.22)
+_badge_header = box(0.106, 0.016, 0.026, at=(-0.148, -0.149, 1.242))
+  | bevel("all", 0.002, segs=2)
+  | mat("rbx_lanyard_blue", color=(0.12, 0.42, 0.78), roughness=0.40)
+_badge_stripe = box(0.106, 0.016, 0.020, at=(-0.148, -0.149, 1.142))
+  | bevel("all", 0.002, segs=2)
+  | mat("rbx_press_red", color=(0.76, 0.14, 0.16), roughness=0.35)
+_badge_photo = box(0.036, 0.016, 0.044, at=(-0.172, -0.149, 1.196))
+  | mat("rbx_suit_charcoal", color=(0.17, 0.18, 0.22), roughness=0.44)
+press_badge = union([_badge_card, _badge_clip, _badge_header, _badge_stripe, _badge_photo])
+
+# ========================
+# HEAD (neck, bevelled Roblox head_block, decal eyes/smile/brows, blocky swept hair)
+# ========================
+neck = cyl(0.08, 0.06, segs=24, z0=1.47)
+  | mat("rbx_skin_ruthwik", color=(0.56, 0.37, 0.26), roughness=0.42)
+
+head_block = box(0.40, 0.36, 0.36, at=(0, 0, 1.71))
+  | bevel("all", 0.08, segs=4)
+  | mat("rbx_skin_ruthwik", color=(0.56, 0.37, 0.26), roughness=0.42)
+
+_eye_L = cyl(0.022, 0.012, segs=20, axis=y, at=(0.07, -0.180, 1.74))
+_eye_R = cyl(0.022, 0.012, segs=20, axis=y, at=(-0.07, -0.180, 1.74))
+_smile = tube([(-0.07, -0.181, 1.65), (-0.035, -0.181, 1.628), (0, -0.181, 1.62), (0.035, -0.181, 1.628), (0.07, -0.181, 1.65)], r=0.008)
+_brow_L = box(0.056, 0.010, 0.014, at=(0, 0, 0))
+  | bevel("all", 0.002, segs=2)
+  | rot(0, -6, 0)
+  | move(0.072, -0.180, 1.786)
+_brow_R = _brow_L | mirror("x")
+face_features = union([_eye_L, _eye_R, _smile, _brow_L, _brow_R])
+  | mat("rbx_face_black", color=(0.05, 0.04, 0.04), roughness=0.30)
+
+# Blocky R15 hair inspired by legacy aarav: full crown, back drape, sideburns, side-swept front wave
+_hair_crown = box(0.425, 0.385, 0.135, at=(0, 0.008, 1.868))
+  | bevel("all", 0.045, segs=3)
+_hair_back = box(0.416, 0.135, 0.255, at=(0, 0.138, 1.745))
+  | bevel("all", 0.038, segs=3)
+_hair_side_L = box(0.062, 0.16, 0.17, at=(0.184, 0.055, 1.775))
+  | bevel("all", 0.018, segs=2)
+_hair_side_R = _hair_side_L | mirror("x")
+_hair_sweep = box(0.32, 0.105, 0.088, at=(0, 0, 0))
+  | bevel("all", 0.025, segs=2)
+  | rot(0, 8, -5)
+  | move(-0.045, -0.146, 1.852)
+_hair_tuft = box(0.16, 0.09, 0.072, at=(0, 0, 0))
+  | bevel("all", 0.022, segs=2)
+  | rot(0, -10, 6)
+  | move(0.125, -0.144, 1.862)
+hair_block = union([_hair_crown, _hair_back, _hair_side_L, _hair_side_R, _hair_sweep, _hair_tuft])
+  | mat("rbx_hair_dark", color=(0.08, 0.06, 0.05), roughness=0.48)
+
+# ========================
+# ARMS (charcoal suit sleeves, shirt cuffs, silver wristwatch on left wrist, hands)
+# ========================
+upper_arm_L = box(0.25, 0.25, 0.30, at=(0.40, 0, 1.32))
+  | bevel("all", 0.015, segs=2)
+  | mat("rbx_suit_charcoal", color=(0.17, 0.18, 0.22), roughness=0.44)
+
+upper_arm_R = box(0.25, 0.25, 0.30, at=(-0.40, 0, 1.32))
+  | bevel("all", 0.015, segs=2)
+  | mat("rbx_suit_charcoal", color=(0.17, 0.18, 0.22), roughness=0.44)
+
+lower_arm_L = box(0.25, 0.25, 0.18, at=(0.40, 0, 1.08))
+  | bevel("all", 0.015, segs=2)
+  | mat("rbx_suit_charcoal", color=(0.17, 0.18, 0.22), roughness=0.44)
+
+lower_arm_R = box(0.25, 0.25, 0.18, at=(-0.40, 0, 1.08))
+  | bevel("all", 0.015, segs=2)
+  | mat("rbx_suit_charcoal", color=(0.17, 0.18, 0.22), roughness=0.44)
+
+cuff_L = box(0.246, 0.246, 0.028, at=(0.40, 0, 0.986))
+  | bevel("all", 0.005, segs=2)
+  | mat("rbx_shirt_white", color=(0.93, 0.92, 0.89), roughness=0.38)
+
+cuff_R = box(0.246, 0.246, 0.028, at=(-0.40, 0, 0.986))
+  | bevel("all", 0.005, segs=2)
+  | mat("rbx_shirt_white", color=(0.93, 0.92, 0.89), roughness=0.38)
+
+# Wristwatch on left wrist (leather strap, silver case & crown, dark dial)
+_watch_strap = box(0.260, 0.260, 0.028, at=(0.40, 0, 1.012))
+  | bevel("all", 0.005, segs=2)
+  | mat("rbx_leather_dark", color=(0.07, 0.06, 0.06), roughness=0.30)
+_watch_case = cyl(0.036, 0.018, segs=24, axis=x, at=(0.530, 0, 1.012))
+  | bevel("all", 0.004, segs=2)
+  | mat("rbx_silver", color=(0.80, 0.80, 0.78), metallic=0.85, roughness=0.22)
+_watch_dial = cyl(0.027, 0.012, segs=20, axis=x, at=(0.536, 0, 1.012))
+  | mat("rbx_watch_dial", color=(0.09, 0.12, 0.17), roughness=0.18)
+watch_L = union([_watch_strap, _watch_case, _watch_dial])
+
+hand_L = box(0.24, 0.24, 0.10, at=(0.40, 0, 0.94))
+  | bevel("all", 0.016, segs=2)
+  | mat("rbx_skin_ruthwik", color=(0.56, 0.37, 0.26), roughness=0.42)
+
+hand_R = box(0.24, 0.24, 0.10, at=(-0.40, 0, 0.94))
+  | bevel("all", 0.016, segs=2)
+  | mat("rbx_skin_ruthwik", color=(0.56, 0.37, 0.26), roughness=0.42)
+
+# ========================
+# LEGS (charcoal trousers, dark leather shoes)
+# ========================
+upper_leg_L = box(0.25, 0.26, 0.46, at=(0.135, 0, 0.70))
+  | bevel("all", 0.015, segs=2)
+  | mat("rbx_trouser_charcoal", color=(0.13, 0.14, 0.17), roughness=0.46)
+
+upper_leg_R = box(0.25, 0.26, 0.46, at=(-0.135, 0, 0.70))
+  | bevel("all", 0.015, segs=2)
+  | mat("rbx_trouser_charcoal", color=(0.13, 0.14, 0.17), roughness=0.46)
+
+lower_leg_L = box(0.25, 0.26, 0.44, at=(0.135, 0, 0.27))
+  | bevel("all", 0.015, segs=2)
+  | mat("rbx_trouser_charcoal", color=(0.13, 0.14, 0.17), roughness=0.46)
+
+lower_leg_R = box(0.25, 0.26, 0.44, at=(-0.135, 0, 0.27))
+  | bevel("all", 0.015, segs=2)
+  | mat("rbx_trouser_charcoal", color=(0.13, 0.14, 0.17), roughness=0.46)
+
+foot_L = box(0.26, 0.30, 0.08, at=(0.135, -0.02, 0.04))
+  | bevel("all", 0.012, segs=2)
+  | mat("rbx_leather_dark", color=(0.07, 0.06, 0.06), roughness=0.30)
+
+foot_R = box(0.26, 0.30, 0.08, at=(-0.135, -0.02, 0.04))
+  | bevel("all", 0.012, segs=2)
+  | mat("rbx_leather_dark", color=(0.07, 0.06, 0.06), roughness=0.30)
+
+# ========================
+# REQUIRED JOINT HIERARCHY (exact 11 groups & pivots)
+# ========================
+group("hips", ["pelvis", "belt", "belt_buckle"], pivot=(0, 0, 0.92))
+group("hips/torso", ["upper_torso", "shirt_front", "jacket_details", "tie_and_square", "suit_buttons", "lanyard_strap", "press_badge"], pivot=(0, 0, 0.98))
+group("hips/torso/head", ["neck", "head_block", "face_features", "hair_block"], pivot=(0, 0, 1.48))
+group("hips/torso/arm_L", ["upper_arm_L"], pivot=(0.40, 0, 1.42))
+group("hips/torso/arm_L/forearm_L", ["lower_arm_L", "cuff_L", "watch_L", "hand_L"], pivot=(0.40, 0, 1.15))
+group("hips/torso/arm_R", ["upper_arm_R"], pivot=(-0.40, 0, 1.42))
+group("hips/torso/arm_R/forearm_R", ["lower_arm_R", "cuff_R", "hand_R"], pivot=(-0.40, 0, 1.15))
+group("hips/leg_L", ["upper_leg_L"], pivot=(0.135, 0, 0.92))
+group("hips/leg_L/shin_L", ["lower_leg_L", "foot_L"], pivot=(0.135, 0, 0.50))
+group("hips/leg_R", ["upper_leg_R"], pivot=(-0.135, 0, 0.92))
+group("hips/leg_R/shin_R", ["lower_leg_R", "foot_R"], pivot=(-0.135, 0, 0.50))

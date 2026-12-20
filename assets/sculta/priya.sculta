@@ -1,0 +1,222 @@
+# Priya — Adult Area Citizen (Roblox R15 blocky style)
+# Re-cast from legacy Meera keeping her teal blouse + terracotta/ochre saree palette.
+# Coordinates: meters, Z-up, standing on z=0, facing -Y, left=+X, right=-X.
+
+# Simple rectangular ring (CCW) for clean flared box skirt
+def rect_ring(hx, hy, cy=0) = [
+  (hx, cy - hy),
+  (hx, cy + hy),
+  (-hx, cy + hy),
+  (-hx, cy - hy)
+]
+
+# Materials (all prefixed rbx_ so PBR enricher keeps clean plastic shading)
+# Skin: warm medium-brown (same as legacy Meera)
+# Blouse: deep teal
+# Saree: warm terracotta with ochre-gold borders
+# Hair: dark brown-black (adult citizen)
+
+# ========================
+# HIPS (pivot 0, 0, 0.92)
+# Skirt ends at z=0.64 (>= 0.62) and flares to x=±0.34, y=±0.20
+# (>= 0.06 beyond upper legs at x=±0.26, y=±0.13)
+# ========================
+pelvis = box(0.54, 0.27, 0.14, at=(0, 0, 0.95))
+  | bevel("all", 0.02, segs=2)
+  | mat("rbx_saree_terracotta", color=(0.74, 0.30, 0.16), roughness=0.45)
+
+# Flared blocky saree wrap skirt (from z=0.64 up to z=0.95)
+saree_skirt = loft([
+  (0.64, rect_ring(0.34, 0.20)),
+  (0.80, rect_ring(0.315, 0.180)),
+  (0.95, rect_ring(0.285, 0.150))
+], segs=16)
+  | bevel("sharp", 0.018, segs=2)
+  | mat("rbx_saree_terracotta", color=(0.74, 0.30, 0.16), roughness=0.45)
+
+# Ochre-gold waist border + hem border + subtle zari strip
+_skirt_waist_border = box(0.585, 0.315, 0.055, at=(0, 0, 0.952))
+  | bevel("all", 0.012, segs=2)
+_skirt_hem_border = loft([
+  (0.640, rect_ring(0.346, 0.206)),
+  (0.695, rect_ring(0.338, 0.199))
+], segs=16)
+  | bevel("sharp", 0.014, segs=2)
+_front_pleat_strip = box(0.11, 0.03, 0.29, at=(0, -0.185, 0.785))
+  | bevel("all", 0.008, segs=2)
+saree_skirt_trim = union([_skirt_waist_border, _skirt_hem_border])
+  | mat("rbx_saree_ochre", color=(0.82, 0.56, 0.18), roughness=0.38)
+
+# Center front saree pleat accent (hugs flared skirt slope cleanly)
+saree_front_pleats = union([
+  box(0.042, 0.024, 0.275) | rot(9.0, 0, 0) | move(-0.050, -0.172, 0.790) | bevel("all", 0.005, segs=2),
+  box(0.046, 0.026, 0.275) | rot(9.0, 0, 0) | move(0.0, -0.176, 0.790) | bevel("all", 0.005, segs=2),
+  box(0.042, 0.024, 0.275) | rot(9.0, 0, 0) | move(0.050, -0.172, 0.790) | bevel("all", 0.005, segs=2)
+]) | mat("rbx_saree_terracotta_dark", color=(0.64, 0.24, 0.12), roughness=0.46)
+
+# ========================
+# TORSO (pivot 0, 0, 0.98)
+# ========================
+upper_torso = box(0.54, 0.27, 0.46, at=(0, 0, 1.25))
+  | bevel("all", 0.02, segs=2)
+  | mat("rbx_blouse_teal", color=(0.06, 0.30, 0.32), roughness=0.45)
+
+# Ochre-gold blouse hem & collar trim
+_blouse_hem = box(0.556, 0.286, 0.036, at=(0, 0, 1.038)) | bevel("all", 0.008, segs=2)
+_blouse_collar = box(0.28, 0.284, 0.028, at=(0, 0, 1.466)) | bevel("all", 0.008, segs=2)
+blouse_trim = union([_blouse_hem, _blouse_collar])
+  | mat("rbx_saree_ochre", color=(0.82, 0.56, 0.18), roughness=0.38)
+
+# Diagonal saree pallu sweeping from right hip (-X) over chest to left shoulder (+X) and down back
+_pallu_front = box(0.14, 0.028, 0.54)
+  | rot(0, 36, 0)
+  | move(-0.025, -0.138, 1.245)
+  | bevel("all", 0.008, segs=2)
+_pallu_shoulder = box(0.15, 0.295, 0.030, at=(0.135, 0.0, 1.482))
+  | bevel("all", 0.008, segs=2)
+_pallu_back = box(0.15, 0.028, 0.44, at=(0.13, 0.138, 1.26))
+  | bevel("all", 0.008, segs=2)
+saree_pallu = union([_pallu_front, _pallu_shoulder, _pallu_back])
+  | mat("rbx_saree_terracotta", color=(0.74, 0.30, 0.16), roughness=0.45)
+
+# Ochre-gold border along the front pallu edges and back end
+_pb_left = box(0.024, 0.034, 0.545)
+  | rot(0, 36, 0)
+  | move(-0.082, -0.140, 1.270)
+  | bevel("all", 0.005, segs=2)
+_pb_right = box(0.024, 0.034, 0.545)
+  | rot(0, 36, 0)
+  | move(0.032, -0.140, 1.220)
+  | bevel("all", 0.005, segs=2)
+_pb_back_end = box(0.156, 0.034, 0.042, at=(0.13, 0.140, 1.06))
+  | bevel("all", 0.006, segs=2)
+saree_pallu_border = union([_pb_left, _pb_right, _pb_back_end])
+  | mat("rbx_saree_ochre", color=(0.82, 0.56, 0.18), roughness=0.38)
+
+# ========================
+# HEAD (pivot 0, 0, 1.48)
+# ========================
+neck = cyl(0.08, 0.06, segs=24, z0=1.47)
+  | mat("rbx_skin_priya", color=(0.54, 0.35, 0.24), roughness=0.45)
+
+head_block = box(0.40, 0.36, 0.36, at=(0, 0, 1.71))
+  | bevel("all", 0.08, segs=4)
+  | mat("rbx_skin_priya", color=(0.54, 0.35, 0.24), roughness=0.45)
+
+# Decal-style face on front plane y ≈ -0.18
+eye_L = cyl(0.022, 0.012, segs=20, axis=y, at=(0.07, -0.178, 1.74))
+  | mat("rbx_eye_black", color=(0.05, 0.05, 0.06), roughness=0.25)
+eye_R = cyl(0.022, 0.012, segs=20, axis=y, at=(-0.07, -0.178, 1.74))
+  | mat("rbx_eye_black", color=(0.05, 0.05, 0.06), roughness=0.25)
+smile = tube([(-0.07, -0.181, 1.65), (0, -0.181, 1.62), (0.07, -0.181, 1.65)], r=0.008)
+  | mat("rbx_smile_dark", color=(0.08, 0.05, 0.05), roughness=0.30)
+
+# Small red bindi on forehead (signature detail from legacy Meera)
+bindi = cyl(0.014, 0.010, segs=16, axis=y, at=(0, -0.179, 1.795))
+  | mat("rbx_bindi_red", color=(0.76, 0.10, 0.10), roughness=0.32)
+
+# Adult dark hair (classic blocky cap + back drape + low bun + gold pin)
+_hair_top = box(0.425, 0.385, 0.135, at=(0, 0.012, 1.855))
+  | bevel("all", 0.045, segs=3)
+_hair_back = box(0.415, 0.13, 0.28, at=(0, 0.140, 1.71))
+  | bevel("all", 0.04, segs=3)
+_hair_side_L = box(0.055, 0.15, 0.16, at=(0.180, 0.075, 1.76))
+  | bevel("all", 0.02, segs=2)
+_hair_side_R = box(0.055, 0.15, 0.16, at=(-0.180, 0.075, 1.76))
+  | bevel("all", 0.02, segs=2)
+_hair_bun = box(0.18, 0.12, 0.18, at=(0, 0.23, 1.67))
+  | bevel("all", 0.05, segs=3)
+hair_main = union([_hair_top, _hair_back, _hair_side_L, _hair_side_R, _hair_bun])
+  | mat("rbx_hair_dark", color=(0.11, 0.08, 0.07), roughness=0.48)
+
+hair_pin = union([
+  cyl(0.008, 0.24, segs=12) | rot(0, 72, 0) | move(0.01, 0.255, 1.685),
+  sphere(0.020, segs=14) | move(0.125, 0.255, 1.722)
+]) | mat("rbx_zari_gold", color=(0.90, 0.70, 0.24), roughness=0.28, metallic=0.35)
+
+earrings = union([
+  box(0.028, 0.028, 0.042, at=(0.205, 0.0, 1.665)) | bevel("all", 0.008, segs=2),
+  box(0.028, 0.028, 0.042, at=(-0.205, 0.0, 1.665)) | bevel("all", 0.008, segs=2)
+]) | mat("rbx_zari_gold", color=(0.90, 0.70, 0.24), roughness=0.28, metallic=0.35)
+
+# ========================
+# ARMS & FOREARMS (left=+X at +0.40, right=-X at -0.40)
+# ========================
+def make_upper_arm(cx) = union([
+  box(0.25, 0.25, 0.30, at=(cx, 0, 1.32))
+    | bevel("all", 0.02, segs=2)
+    | mat("rbx_blouse_teal", color=(0.06, 0.30, 0.32), roughness=0.45),
+  box(0.264, 0.264, 0.032, at=(cx, 0, 1.192))
+    | bevel("all", 0.008, segs=2)
+    | mat("rbx_zari_gold", color=(0.90, 0.70, 0.24), roughness=0.28, metallic=0.35)
+])
+
+upper_arm_L = make_upper_arm(0.40)
+upper_arm_R = make_upper_arm(-0.40)
+
+def make_lower_arm(cx) = union([
+  box(0.25, 0.25, 0.18, at=(cx, 0, 1.08))
+    | bevel("all", 0.02, segs=2)
+    | mat("rbx_skin_priya", color=(0.54, 0.35, 0.24), roughness=0.45),
+  box(0.266, 0.266, 0.038, at=(cx, 0, 1.02))
+    | bevel("all", 0.008, segs=2)
+    | mat("rbx_zari_gold", color=(0.90, 0.70, 0.24), roughness=0.28, metallic=0.35)
+])
+
+lower_arm_L = make_lower_arm(0.40)
+lower_arm_R = make_lower_arm(-0.40)
+
+hand_L = box(0.24, 0.24, 0.10, at=(0.40, 0, 0.94))
+  | bevel("all", 0.02, segs=2)
+  | mat("rbx_skin_priya", color=(0.54, 0.35, 0.24), roughness=0.45)
+
+hand_R = box(0.24, 0.24, 0.10, at=(-0.40, 0, 0.94))
+  | bevel("all", 0.02, segs=2)
+  | mat("rbx_skin_priya", color=(0.54, 0.35, 0.24), roughness=0.45)
+
+# ========================
+# LEGS & SHINS (left=+X at +0.135, right=-X at -0.135)
+# Lower saree wrap continues cleanly down legs with gold ankle border + brown sandals
+# ========================
+upper_leg_L = box(0.25, 0.26, 0.46, at=(0.135, 0, 0.70))
+  | bevel("all", 0.02, segs=2)
+  | mat("rbx_saree_terracotta", color=(0.74, 0.30, 0.16), roughness=0.45)
+
+upper_leg_R = box(0.25, 0.26, 0.46, at=(-0.135, 0, 0.70))
+  | bevel("all", 0.02, segs=2)
+  | mat("rbx_saree_terracotta", color=(0.74, 0.30, 0.16), roughness=0.45)
+
+def make_lower_leg(cx) = union([
+  box(0.25, 0.26, 0.44, at=(cx, 0, 0.27))
+    | bevel("all", 0.02, segs=2)
+    | mat("rbx_saree_terracotta", color=(0.74, 0.30, 0.16), roughness=0.45),
+  box(0.262, 0.272, 0.055, at=(cx, 0, 0.105))
+    | bevel("all", 0.01, segs=2)
+    | mat("rbx_saree_ochre", color=(0.82, 0.56, 0.18), roughness=0.38)
+])
+
+lower_leg_L = make_lower_leg(0.135)
+lower_leg_R = make_lower_leg(-0.135)
+
+foot_L = box(0.26, 0.30, 0.08, at=(0.135, -0.02, 0.04))
+  | bevel("all", 0.015, segs=2)
+  | mat("rbx_leather_brown", color=(0.24, 0.14, 0.08), roughness=0.42)
+
+foot_R = box(0.26, 0.30, 0.08, at=(-0.135, -0.02, 0.04))
+  | bevel("all", 0.015, segs=2)
+  | mat("rbx_leather_brown", color=(0.24, 0.14, 0.08), roughness=0.42)
+
+# ========================
+# REQUIRED R15 JOINT HIERARCHY (exact 11 groups & pivots)
+# ========================
+group("hips", ["pelvis", "saree_skirt", "saree_skirt_trim", "saree_front_pleats"], pivot=(0, 0, 0.92))
+group("hips/torso", ["upper_torso", "blouse_trim", "saree_pallu", "saree_pallu_border"], pivot=(0, 0, 0.98))
+group("hips/torso/head", ["neck", "head_block", "eye_L", "eye_R", "smile", "bindi", "hair_main", "hair_pin", "earrings"], pivot=(0, 0, 1.48))
+group("hips/torso/arm_L", ["upper_arm_L"], pivot=(0.40, 0, 1.42))
+group("hips/torso/arm_L/forearm_L", ["lower_arm_L", "hand_L"], pivot=(0.40, 0, 1.15))
+group("hips/torso/arm_R", ["upper_arm_R"], pivot=(-0.40, 0, 1.42))
+group("hips/torso/arm_R/forearm_R", ["lower_arm_R", "hand_R"], pivot=(-0.40, 0, 1.15))
+group("hips/leg_L", ["upper_leg_L"], pivot=(0.135, 0, 0.92))
+group("hips/leg_L/shin_L", ["lower_leg_L", "foot_L"], pivot=(0.135, 0, 0.50))
+group("hips/leg_R", ["upper_leg_R"], pivot=(-0.135, 0, 0.92))
+group("hips/leg_R/shin_R", ["lower_leg_R", "foot_R"], pivot=(-0.135, 0, 0.50))

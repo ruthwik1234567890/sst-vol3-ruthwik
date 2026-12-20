@@ -1,0 +1,267 @@
+# Tower Crane (grounded z0=0, mast height 12.6m, 0.72m x 0.72m cross-section)
+# High-detail steel lattice mast, toothed slewing gear, glazed operator cab,
+# grouped crane_jib (main jib -X 7.2m, counter-jib +X 3.0m, cathead apex, guy cables, trolley)
+# and nested crane_jib/crane_hook (twin cables, sheave block, swivel shackle, forged hook).
+
+# --- Helpers ---
+def _strut_box(x0, y0, z0, x1, y1, z1, t=0.042) = (
+  tube([(x0, y0, z0), (x1, y1, z1)], r=t * 0.5)
+)
+
+# --- 1. Concrete Ballast Base Pad & Outriggers (z = 0..0.55) ---
+_base_slab = box(3.20, 3.20, 0.26, at=(0, 0, 0.13)) | bevel("all", 0.04, segs=2)
+_base_plinth = box(1.90, 1.90, 0.30, at=(0, 0, 0.40)) | bevel("all", 0.03, segs=2)
+_ballast_blocks = union([
+  box(0.86, 0.86, 0.24, at=(-1.02, -1.02, 0.38)) | bevel("all", 0.025, segs=2),
+  box(0.86, 0.86, 0.24, at=(-1.02, 1.02, 0.38)) | bevel("all", 0.025, segs=2),
+  box(0.86, 0.86, 0.24, at=(1.02, -1.02, 0.38)) | bevel("all", 0.025, segs=2),
+  box(0.86, 0.86, 0.24, at=(1.02, 1.02, 0.38)) | bevel("all", 0.025, segs=2)
+])
+base_concrete = union([_base_slab, _base_plinth, _ballast_blocks]) | mat("concrete", color=(0.56, 0.56, 0.54), metallic=0.02, roughness=0.88) | smooth(angle=30, weighted=true)
+
+# Steel cruciform outrigger anchors & corner flange bolts
+_anchor_cross = union([
+  box(2.50, 0.34, 0.09, at=(0, 0, 0.57)),
+  box(0.34, 2.50, 0.09, at=(0, 0, 0.57)),
+  box(0.98, 0.98, 0.06, at=(0, 0, 0.58)) | bevel("all", 0.01, segs=2)
+])
+_anchor_bolts = union([
+  cyl(0.032, 0.08, segs=6, at=(-0.42, -0.42, 0.625)),
+  cyl(0.032, 0.08, segs=6, at=(-0.42, 0.42, 0.625)),
+  cyl(0.032, 0.08, segs=6, at=(0.42, -0.42, 0.625)),
+  cyl(0.032, 0.08, segs=6, at=(0.42, 0.42, 0.625))
+])
+base_steel = union([_anchor_cross, _anchor_bolts]) | mat("crane_dark", color=(0.14, 0.15, 0.17), metallic=0.72, roughness=0.38) | smooth(angle=30, weighted=true)
+
+# --- 2. Multi-Bay Steel Lattice Mast Tower (z = 0.60..11.82, 0.72m x 0.72m) ---
+_m_h = 0.36
+_mast_z0 = 0.60
+_mast_bays = 10
+_bay_h = 1.122
+
+# 4 main heavy corner chords
+_mast_chords = union([
+  box(0.095, 0.095, _mast_bays * _bay_h, at=(-_m_h, -_m_h, _mast_z0 + _mast_bays * _bay_h * 0.5)) | bevel("all", 0.010, segs=2),
+  box(0.095, 0.095, _mast_bays * _bay_h, at=(-_m_h, _m_h, _mast_z0 + _mast_bays * _bay_h * 0.5)) | bevel("all", 0.010, segs=2),
+  box(0.095, 0.095, _mast_bays * _bay_h, at=(_m_h, -_m_h, _mast_z0 + _mast_bays * _bay_h * 0.5)) | bevel("all", 0.010, segs=2),
+  box(0.095, 0.095, _mast_bays * _bay_h, at=(_m_h, _m_h, _mast_z0 + _mast_bays * _bay_h * 0.5)) | bevel("all", 0.010, segs=2)
+])
+
+# Horizontal collar rings at each bay level
+_mast_collars = union([
+  union([
+    box(0.76, 0.065, 0.065, at=(0, -_m_h, _mast_z0 + i * _bay_h)),
+    box(0.76, 0.065, 0.065, at=(0, _m_h, _mast_z0 + i * _bay_h)),
+    box(0.065, 0.76, 0.065, at=(-_m_h, 0, _mast_z0 + i * _bay_h)),
+    box(0.065, 0.76, 0.065, at=(_m_h, 0, _mast_z0 + i * _bay_h))
+  ])
+  for i in range(_mast_bays + 1)
+])
+
+# X-bracing diagonal struts on all 4 faces per bay
+_mast_diags = union([
+  union([
+    # Front (-Y)
+    _strut_box(-_m_h, -_m_h, _mast_z0 + i * _bay_h, _m_h, -_m_h, _mast_z0 + (i + 1) * _bay_h, 0.044),
+    _strut_box(_m_h, -_m_h, _mast_z0 + i * _bay_h, -_m_h, -_m_h, _mast_z0 + (i + 1) * _bay_h, 0.044),
+    # Back (+Y)
+    _strut_box(-_m_h, _m_h, _mast_z0 + i * _bay_h, _m_h, _m_h, _mast_z0 + (i + 1) * _bay_h, 0.044),
+    _strut_box(_m_h, _m_h, _mast_z0 + i * _bay_h, -_m_h, _m_h, _mast_z0 + (i + 1) * _bay_h, 0.044),
+    # Left (-X)
+    _strut_box(-_m_h, -_m_h, _mast_z0 + i * _bay_h, -_m_h, _m_h, _mast_z0 + (i + 1) * _bay_h, 0.044),
+    _strut_box(-_m_h, _m_h, _mast_z0 + i * _bay_h, -_m_h, -_m_h, _mast_z0 + (i + 1) * _bay_h, 0.044),
+    # Right (+X)
+    _strut_box(_m_h, -_m_h, _mast_z0 + i * _bay_h, _m_h, _m_h, _mast_z0 + (i + 1) * _bay_h, 0.044),
+    _strut_box(_m_h, _m_h, _mast_z0 + i * _bay_h, _m_h, -_m_h, _mast_z0 + (i + 1) * _bay_h, 0.044)
+  ])
+  for i in range(_mast_bays)
+])
+
+mast_tower = union([_mast_chords, _mast_collars, _mast_diags]) | mat("crane_yellow", color=(0.92, 0.68, 0.08), metallic=0.22, roughness=0.38) | smooth(angle=32, weighted=true)
+
+# Internal vertical access ladder with rungs
+_ladder_rails = union([
+  cyl(0.016, _mast_bays * _bay_h, segs=12, at=(-0.15, 0.24, _mast_z0 + _mast_bays * _bay_h * 0.5)),
+  cyl(0.016, _mast_bays * _bay_h, segs=12, at=(0.15, 0.24, _mast_z0 + _mast_bays * _bay_h * 0.5))
+])
+_ladder_rungs = union([
+  cyl(0.011, 0.30, segs=10, axis=x, at=(0.0, 0.24, _mast_z0 + 0.25 + k * 0.36))
+  for k in range(31)
+])
+mast_ladder = union([_ladder_rails, _ladder_rungs]) | mat("crane_dark", color=(0.14, 0.15, 0.17), metallic=0.72, roughness=0.38) | smooth(angle=35, weighted=true)
+
+# --- 3. Toothed Slewing Ring & Turntable (z = 11.78..12.25) ---
+_slew_gear = gear(teeth=56, module=0.0195, h=0.14, pressure_angle=20, bore=0.26) | move(0, 0, 11.92)
+_slew_flange_low = pipe(0.57, 0.26, 0.06, segs=64, at=(0, 0, 11.83))
+_slew_flange_hi = pipe(0.59, 0.26, 0.06, segs=64, at=(0, 0, 12.09))
+_slew_bolts = union(
+  [cyl(0.018, 0.04, segs=6, at=(0.48 * cos(2 * pi * i / 24), 0.48 * sin(2 * pi * i / 24), 12.13)) for i in range(24)] +
+  [cyl(0.018, 0.04, segs=6, at=(0.48 * cos(2 * pi * i / 24), 0.48 * sin(2 * pi * i / 24), 11.80)) for i in range(24)]
+)
+slewing_ring = union([_slew_gear, _slew_flange_low, _slew_flange_hi, _slew_bolts]) | mat("crane_dark", color=(0.14, 0.15, 0.17), metallic=0.78, roughness=0.32) | smooth(angle=30, weighted=true)
+
+# --- 4. Operator Cab & Slewing Platform (z = 11.95..13.35) ---
+_plat_deck = box(1.36, 1.56, 0.09, at=(-0.10, 0.20, 12.16)) | bevel("all", 0.012, segs=2)
+_cab_base = box(0.96, 1.12, 0.14, at=(-0.36, 0.78, 12.08)) | bevel("all", 0.015, segs=2)
+_cab_roof = box(1.06, 1.24, 0.09, at=(-0.36, 0.78, 13.32)) | bevel("all", 0.020, segs=2)
+_cab_posts = union([
+  box(0.065, 0.065, 1.18, at=(-0.81, 0.26, 12.70)) | bevel("all", 0.006, segs=1),
+  box(0.065, 0.065, 1.18, at=(-0.81, 1.30, 12.70)) | bevel("all", 0.006, segs=1),
+  box(0.065, 0.065, 1.18, at=(0.09, 0.26, 12.70)) | bevel("all", 0.006, segs=1),
+  box(0.065, 0.065, 1.18, at=(0.09, 1.30, 12.70)) | bevel("all", 0.006, segs=1)
+])
+_cab_console = box(0.56, 0.24, 0.34, at=(-0.36, 0.42, 12.42)) | bevel("all", 0.015, segs=2)
+_cab_seat = union([
+  box(0.36, 0.36, 0.08, at=(-0.36, 0.86, 12.42)) | bevel("all", 0.015, segs=2),
+  box(0.36, 0.08, 0.46, at=(-0.36, 1.00, 12.66)) | bevel("all", 0.015, segs=2)
+])
+_cab_ac = union([
+  box(0.42, 0.34, 0.18, at=(-0.36, 0.96, 13.45)) | bevel("all", 0.015, segs=2),
+  cyl(0.085, 0.04, segs=24, at=(-0.36, 0.96, 13.55))
+])
+_cab_rails = union([
+  cyl(0.014, 0.96, segs=12, axis=y, at=(0.56, 0.20, 12.66)),
+  cyl(0.014, 0.96, segs=12, axis=y, at=(0.56, 0.20, 12.92)),
+  cyl(0.014, 0.72, segs=12, at=(0.56, -0.26, 12.56)),
+  cyl(0.014, 0.72, segs=12, at=(0.56, 0.20, 12.56)),
+  cyl(0.014, 0.72, segs=12, at=(0.56, 0.66, 12.56))
+])
+cab_frame = union([_plat_deck, _cab_base, _cab_roof, _cab_posts, _cab_console, _cab_seat, _cab_ac, _cab_rails]) | mat("crane_yellow", color=(0.92, 0.68, 0.08), metallic=0.22, roughness=0.38) | smooth(angle=32, weighted=true)
+
+# Glazed cab windows (NO transmission!)
+cab_glass = box(0.88, 1.02, 1.12, at=(-0.36, 0.78, 12.70)) | bevel("all", 0.015, segs=2) | mat("cab_glass", color=(0.18, 0.28, 0.34), alpha=0.38, roughness=0.10, metallic=0.25) | smooth(angle=36, weighted=true)
+
+# --- 5. Grouped Slewing Jib Assembly: crane_jib (pivot at (0, 0, 12.6)) ---
+# 5a. Main Lattice Jib along -X (x = 0..-7.2m, 9 bays of 0.80m)
+_j_bays = 9
+_j_bl = 0.80
+_j_zl = 12.42
+_j_zt = 13.06
+_j_hy = 0.34
+
+_jib_chords = union([
+  box(7.20, 0.075, 0.075, at=(-3.60, -_j_hy, _j_zl)) | bevel("all", 0.008, segs=2),
+  box(7.20, 0.075, 0.075, at=(-3.60, _j_hy, _j_zl)) | bevel("all", 0.008, segs=2),
+  box(7.20, 0.080, 0.080, at=(-3.60, 0.0, _j_zt)) | bevel("all", 0.008, segs=2)
+])
+
+_jib_webs = union([
+  union([
+    # Lower cross-tie
+    _strut_box(-i * _j_bl, -_j_hy, _j_zl, -i * _j_bl, _j_hy, _j_zl, 0.036),
+    # Sloped side web diagonals
+    _strut_box(-i * _j_bl, -_j_hy, _j_zl, -(i + 0.5) * _j_bl, 0.0, _j_zt, 0.036),
+    _strut_box(-(i + 1) * _j_bl, -_j_hy, _j_zl, -(i + 0.5) * _j_bl, 0.0, _j_zt, 0.036),
+    _strut_box(-i * _j_bl, _j_hy, _j_zl, -(i + 0.5) * _j_bl, 0.0, _j_zt, 0.036),
+    _strut_box(-(i + 1) * _j_bl, _j_hy, _j_zl, -(i + 0.5) * _j_bl, 0.0, _j_zt, 0.036),
+    # Bottom diagonal zig-zag
+    _strut_box(-i * _j_bl, -_j_hy, _j_zl, -(i + 1) * _j_bl, _j_hy, _j_zl, 0.030)
+  ])
+  for i in range(_j_bays)
+])
+
+# 5b. Counter-jib along +X (x = 0..+3.0m)
+_cjib_girders = union([
+  box(3.05, 0.095, 0.24, at=(1.50, -0.34, 12.50)) | bevel("all", 0.010, segs=2),
+  box(3.05, 0.095, 0.24, at=(1.50, 0.34, 12.50)) | bevel("all", 0.010, segs=2),
+  box(0.09, 0.78, 0.22, at=(2.98, 0.0, 12.50)) | bevel("all", 0.010, segs=2),
+  box(0.09, 0.78, 0.22, at=(1.60, 0.0, 12.50)) | bevel("all", 0.010, segs=2),
+  box(0.09, 0.78, 0.22, at=(0.60, 0.0, 12.50)) | bevel("all", 0.010, segs=2)
+])
+_cjib_rails = union([
+  cyl(0.016, 2.95, segs=12, axis=x, at=(1.50, -0.38, 13.02)),
+  cyl(0.016, 2.95, segs=12, axis=x, at=(1.50, 0.38, 13.02)),
+  union([cyl(0.014, 0.44, segs=10, at=(0.45 + i * 0.62, -0.38, 12.82)) for i in range(5)]),
+  union([cyl(0.014, 0.44, segs=10, at=(0.45 + i * 0.62, 0.38, 12.82)) for i in range(5)])
+])
+# Hoist winch drum & motor housing on counter-jib rear deck
+_cjib_winch = union([
+  box(0.68, 0.56, 0.44, at=(1.22, 0.0, 12.82)) | bevel("all", 0.02, segs=2),
+  cyl(0.20, 0.46, segs=36, axis=y, at=(1.22, 0.0, 12.88)),
+  cyl(0.25, 0.04, segs=36, axis=y, at=(1.22, -0.22, 12.88)),
+  cyl(0.25, 0.04, segs=36, axis=y, at=(1.22, 0.22, 12.88)),
+  # Wrapped cable coils on winch drum
+  union([torus(0.205, 0.016, segs=32) | rot(90, 0, 0) | move(1.22, -0.16 + i * 0.035, 12.88) for i in range(10)])
+])
+
+# 5c. Apex Cathead Mast (z = 12.6..14.8m)
+_apex_chords = union([
+  _strut_box(-0.36, -0.36, 12.42, 0.0, -0.10, 14.80, 0.072),
+  _strut_box(-0.36, 0.36, 12.42, 0.0, 0.10, 14.80, 0.072),
+  _strut_box(0.36, -0.36, 12.42, 0.0, -0.10, 14.80, 0.072),
+  _strut_box(0.36, 0.36, 12.42, 0.0, 0.10, 14.80, 0.072),
+  # Apex cross-braces
+  _strut_box(-0.24, -0.26, 13.30, 0.24, -0.26, 13.30, 0.044),
+  _strut_box(-0.24, 0.26, 13.30, 0.24, 0.26, 13.30, 0.044),
+  _strut_box(-0.14, -0.18, 14.10, 0.14, -0.18, 14.10, 0.040),
+  _strut_box(-0.14, 0.18, 14.10, 0.14, 0.18, 14.10, 0.040),
+  # Top pulley cap head
+  box(0.36, 0.32, 0.18, at=(0.0, 0.0, 14.82)) | bevel("all", 0.015, segs=2)
+])
+
+jib_steel = union([_jib_chords, _jib_webs, _cjib_girders, _cjib_rails, _cjib_winch, _apex_chords]) | mat("crane_yellow", color=(0.92, 0.68, 0.08), metallic=0.22, roughness=0.38) | smooth(angle=32, weighted=true)
+
+# Counterweight ribbed concrete slabs on counter-jib (x = 1.95..2.85)
+jib_counterweight = union([
+  box(0.22, 0.96, 0.92, at=(2.02 + i * 0.27, 0.0, 12.78)) | bevel("all", 0.02, segs=2)
+  for i in range(4)
+]) | mat("concrete", color=(0.56, 0.56, 0.54), metallic=0.02, roughness=0.88) | smooth(angle=30, weighted=true)
+
+# Diagonal guy cables from apex (0,0,14.80) to main jib & counter-jib
+jib_guys = union([
+  tube([(0.0, -0.09, 14.80), (-4.00, 0.0, 13.06)], r=0.019),
+  tube([(0.0, 0.09, 14.80), (-6.40, 0.0, 13.06)], r=0.019),
+  tube([(0.0, -0.09, 14.80), (2.75, -0.32, 12.62)], r=0.020),
+  tube([(0.0, 0.09, 14.80), (2.75, 0.32, 12.62)], r=0.020),
+  # Turnbuckle sleeves
+  cyl(0.036, 0.24, segs=20, at=(-0.70, 0.0, 14.54)),
+  cyl(0.036, 0.24, segs=20, at=(0.55, 0.0, 14.36))
+]) | mat("cable_steel", color=(0.28, 0.30, 0.33), metallic=0.86, roughness=0.32) | smooth(angle=38, weighted=true)
+
+# Trolley carriage at x = -5.4m
+_tr_frame = box(0.72, 0.78, 0.14, at=(-5.40, 0.0, 12.38)) | bevel("all", 0.015, segs=2)
+_tr_wheels = union([
+  cyl(0.085, 0.06, segs=28, axis=y, at=(-5.66, -0.34, 12.46)),
+  cyl(0.085, 0.06, segs=28, axis=y, at=(-5.66, 0.34, 12.46)),
+  cyl(0.085, 0.06, segs=28, axis=y, at=(-5.14, -0.34, 12.46)),
+  cyl(0.085, 0.06, segs=28, axis=y, at=(-5.14, 0.34, 12.46))
+])
+_tr_sheaves = union([
+  cyl(0.075, 0.045, segs=24, axis=y, at=(-5.40, -0.06, 12.32)),
+  cyl(0.075, 0.045, segs=24, axis=y, at=(-5.40, 0.06, 12.32))
+])
+jib_trolley = union([_tr_frame, _tr_wheels, _tr_sheaves]) | mat("crane_dark", color=(0.14, 0.15, 0.17), metallic=0.76, roughness=0.34) | smooth(angle=35, weighted=true)
+
+# --- 6. Nested Hook Group: crane_jib/crane_hook (pivot at (-5.4, 0, 12.4)) ---
+hook_cables = union([
+  cyl(0.022, 3.92, segs=24, at=(-5.40, -0.058, 10.36)),
+  cyl(0.022, 3.92, segs=24, at=(-5.40, 0.058, 10.36))
+]) | mat("cable_steel", color=(0.28, 0.30, 0.33), metallic=0.86, roughness=0.32) | smooth(angle=40, weighted=true)
+
+# Heavy sheave pulley block (z = 8.04..8.44)
+_blk_body = box(0.36, 0.22, 0.38, at=(-5.40, 0.0, 8.24)) | bevel("all", 0.025, segs=2)
+_blk_pin = cyl(0.045, 0.28, segs=24, axis=y, at=(-5.40, 0.0, 8.24))
+_blk_sheave = cyl(0.11, 0.10, segs=32, axis=y, at=(-5.40, 0.0, 8.24))
+hook_block = union([_blk_body, _blk_pin, _blk_sheave]) | mat("hazard_yellow", color=(0.95, 0.76, 0.10), metallic=0.22, roughness=0.34) | smooth(angle=32, weighted=true)
+
+# Hazard black accent bands on pulley block
+hook_stripes = union([
+  box(0.37, 0.23, 0.06, at=(-5.40, 0.0, 8.34)),
+  box(0.37, 0.23, 0.06, at=(-5.40, 0.0, 8.14))
+]) | mat("hazard_black", color=(0.09, 0.09, 0.10), metallic=0.30, roughness=0.45)
+
+# Swivel shackle & forged steel crane hook (z = 7.48..8.04)
+_swivel = cyl(0.055, 0.14, segs=28, at=(-5.40, 0.0, 7.98))
+_hook_curve = tube([
+  (-5.40, 0.0, 7.92),
+  (-5.40, 0.0, 7.78),
+  (-5.33, 0.0, 7.64),
+  (-5.40, 0.0, 7.52),
+  (-5.53, 0.0, 7.54),
+  (-5.58, 0.0, 7.66)
+], r=0.036)
+_hook_latch = box(0.022, 0.028, 0.15, at=(0, 0, 0)) | rot(0, -34, 0) | move(-5.48, 0.0, 7.72)
+hook_forged = union([_swivel, _hook_curve, _hook_latch]) | mat("crane_dark", color=(0.14, 0.15, 0.17), metallic=0.82, roughness=0.30) | smooth(angle=40, weighted=true)
+
+group("crane_jib", ["jib_steel", "jib_counterweight", "jib_guys", "jib_trolley"], pivot=(0, 0, 12.6))
+group("crane_jib/crane_hook", ["hook_cables", "hook_block", "hook_stripes", "hook_forged"], pivot=(-5.4, 0, 12.4))

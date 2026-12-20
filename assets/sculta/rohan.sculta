@@ -1,0 +1,175 @@
+# Rohan — Wealthy Sponsor (Roblox R15 blocky avatar, from legacy Vikram)
+# Broader build: upper_torso/pelvis width 0.60, arm pivots and centers at x=±0.43
+# Coordinates: meters, Z-up, standing on z=0, facing -Y, left=+X
+
+# --- Materials (all prefixed rbx_ for clean flat-colour plastic) ---
+# Skin: (0.64, 0.45, 0.33)
+# Navy suit: (0.08, 0.13, 0.26)
+# Navy suit dark (lapels/trim): (0.04, 0.07, 0.16)
+# Navy trouser: (0.07, 0.11, 0.22)
+# Shirt white: (0.95, 0.95, 0.94)
+# Tie gold: (0.86, 0.68, 0.22)
+# Gold metal: (0.90, 0.72, 0.24)
+# Leather dark: (0.09, 0.07, 0.07)
+# Hair: (0.11, 0.10, 0.10)
+# Face black: (0.05, 0.05, 0.06)
+
+# ========================
+# HIPS
+# ========================
+pelvis = box(0.60, 0.27, 0.14, at=(0, 0, 0.95))
+  | bevel("all", 0.015, segs=2)
+  | mat("rbx_navy_trouser", color=(0.07, 0.11, 0.22), roughness=0.48, metallic=0.0)
+
+belt = box(0.614, 0.284, 0.042, at=(0, 0, 0.995))
+  | bevel("all", 0.008, segs=2)
+  | mat("rbx_leather_dark", color=(0.09, 0.07, 0.07), roughness=0.28, metallic=0.0)
+
+belt_buckle = box(0.085, 0.022, 0.052, at=(0, -0.140, 0.995))
+  | bevel("all", 0.005, segs=2)
+  | mat("rbx_gold_metal", color=(0.90, 0.72, 0.24), roughness=0.22, metallic=0.80)
+
+# ========================
+# TORSO (broader 0.60 width, double-breasted navy power suit)
+# ========================
+upper_torso = box(0.60, 0.27, 0.46, at=(0, 0, 1.25))
+  | bevel("all", 0.018, segs=2)
+  | mat("rbx_navy_suit", color=(0.08, 0.13, 0.26), roughness=0.45, metallic=0.0)
+
+# White dress shirt V-front / placket
+shirt_front = box(0.16, 0.018, 0.22, at=(0, -0.133, 1.365))
+  | bevel("all", 0.004, segs=1)
+  | mat("rbx_shirt_white", color=(0.95, 0.95, 0.94), roughness=0.40, metallic=0.0)
+
+# Gold silk tie (knot + blade)
+_tie_knot = box(0.052, 0.024, 0.046, at=(0, -0.139, 1.448)) | bevel("all", 0.006, segs=2)
+_tie_blade = box(0.056, 0.020, 0.255, at=(0, -0.138, 1.305)) | bevel("all", 0.005, segs=2)
+tie = union([_tie_knot, _tie_blade])
+  | mat("rbx_tie_gold", color=(0.86, 0.68, 0.22), roughness=0.32, metallic=0.15)
+
+# Peak lapels (dark navy contrast trim on chest)
+_lapel_L = box(0.072, 0.020, 0.250) | bevel("all", 0.004, segs=1) | rot(0, -18, 0) | move(0.105, -0.134, 1.345)
+_lapel_R = box(0.072, 0.020, 0.250) | bevel("all", 0.004, segs=1) | rot(0, 18, 0) | move(-0.105, -0.134, 1.345)
+lapels = union([_lapel_L, _lapel_R])
+  | mat("rbx_navy_suit_dark", color=(0.04, 0.07, 0.16), roughness=0.48, metallic=0.0)
+
+# Double-breasted 6 gold buttons + gold tie clip
+_btns_l = [cyl(0.015, 0.016, segs=16, axis=y, at=(0.085, -0.135, z)) for z in [1.075, 1.135, 1.195]]
+_btns_r = [cyl(0.015, 0.016, segs=16, axis=y, at=(-0.085, -0.135, z)) for z in [1.075, 1.135, 1.195]]
+_tie_clip = box(0.062, 0.012, 0.012, at=(0, -0.148, 1.345))
+suit_buttons = union([union(_btns_l), union(_btns_r), _tie_clip])
+  | mat("rbx_gold_metal", color=(0.90, 0.72, 0.24), roughness=0.22, metallic=0.80)
+
+# Gold pocket square peeking from left breast pocket
+pocket_square = box(0.075, 0.018, 0.040, at=(0.185, -0.135, 1.335))
+  | bevel("all", 0.004, segs=1)
+  | mat("rbx_tie_gold", color=(0.86, 0.68, 0.22), roughness=0.32, metallic=0.15)
+
+# ========================
+# HEAD
+# ========================
+neck = cyl(0.08, 0.06, segs=24, z0=1.47)
+  | mat("rbx_skin_rohan", color=(0.64, 0.45, 0.33), roughness=0.42, metallic=0.0)
+
+head_block = box(0.40, 0.36, 0.36, at=(0, 0, 1.71))
+  | bevel("all", 0.08, segs=4)
+  | mat("rbx_skin_rohan", color=(0.64, 0.45, 0.33), roughness=0.42, metallic=0.0)
+
+# Face on front plane y ≈ -0.18
+eye_L = cyl(0.022, 0.014, segs=20, axis=y, at=(0.07, -0.178, 1.74))
+  | mat("rbx_face_black", color=(0.05, 0.05, 0.06), roughness=0.30, metallic=0.0)
+
+eye_R = cyl(0.022, 0.014, segs=20, axis=y, at=(-0.07, -0.178, 1.74))
+  | mat("rbx_face_black", color=(0.05, 0.05, 0.06), roughness=0.30, metallic=0.0)
+
+smile = tube([(-0.07, -0.181, 1.65), (0, -0.181, 1.62), (0.07, -0.181, 1.65)], r=0.008)
+  | mat("rbx_face_black", color=(0.05, 0.05, 0.06), roughness=0.30, metallic=0.0)
+
+# Confident eyebrows
+_brow_L = box(0.070, 0.012, 0.014) | rot(0, -4, 0) | move(0.070, -0.179, 1.792)
+_brow_R = box(0.070, 0.012, 0.014) | rot(0, 4, 0) | move(-0.070, -0.179, 1.792)
+eyebrows = union([_brow_L, _brow_R])
+  | mat("rbx_hair_rohan", color=(0.11, 0.10, 0.10), roughness=0.38, metallic=0.0)
+
+# Blocky slicked-back executive hair (crown + swept pompadour ridge + back + sideburns)
+_hair_crown = box(0.410, 0.370, 0.100, at=(0, 0.008, 1.872)) | bevel("all", 0.028, segs=3)
+_hair_front_wave = box(0.350, 0.165, 0.068, at=(0, -0.095, 1.908)) | bevel("all", 0.020, segs=2)
+_hair_back = box(0.405, 0.110, 0.220, at=(0, 0.130, 1.760)) | bevel("all", 0.022, segs=2)
+_hair_side_L = box(0.044, 0.155, 0.170, at=(0.184, 0.060, 1.790)) | bevel("all", 0.012, segs=2)
+_hair_side_R = box(0.044, 0.155, 0.170, at=(-0.184, 0.060, 1.790)) | bevel("all", 0.012, segs=2)
+hair = union([_hair_crown, _hair_front_wave, _hair_back, _hair_side_L, _hair_side_R])
+  | mat("rbx_hair_rohan", color=(0.11, 0.10, 0.10), roughness=0.38, metallic=0.0)
+
+# ========================
+# ARMS (x = ±0.43 for Rohan's broader build)
+# ========================
+upper_arm_L = box(0.25, 0.25, 0.30, at=(0.43, 0, 1.32))
+  | bevel("all", 0.016, segs=2)
+  | mat("rbx_navy_suit", color=(0.08, 0.13, 0.26), roughness=0.45, metallic=0.0)
+
+lower_arm_L = box(0.25, 0.25, 0.18, at=(0.43, 0, 1.08))
+  | bevel("all", 0.016, segs=2)
+  | mat("rbx_navy_suit", color=(0.08, 0.13, 0.26), roughness=0.45, metallic=0.0)
+
+hand_L = box(0.24, 0.24, 0.10, at=(0.43, 0, 0.94))
+  | bevel("all", 0.015, segs=2)
+  | mat("rbx_skin_rohan", color=(0.64, 0.45, 0.33), roughness=0.42, metallic=0.0)
+
+# Luxury gold watch on left wrist
+watch_L = box(0.264, 0.264, 0.036, at=(0.43, 0, 0.985))
+  | bevel("all", 0.008, segs=2)
+  | mat("rbx_gold_metal", color=(0.90, 0.72, 0.24), roughness=0.22, metallic=0.80)
+
+upper_arm_R = box(0.25, 0.25, 0.30, at=(-0.43, 0, 1.32))
+  | bevel("all", 0.016, segs=2)
+  | mat("rbx_navy_suit", color=(0.08, 0.13, 0.26), roughness=0.45, metallic=0.0)
+
+lower_arm_R = box(0.25, 0.25, 0.18, at=(-0.43, 0, 1.08))
+  | bevel("all", 0.016, segs=2)
+  | mat("rbx_navy_suit", color=(0.08, 0.13, 0.26), roughness=0.45, metallic=0.0)
+
+hand_R = box(0.24, 0.24, 0.10, at=(-0.43, 0, 0.94))
+  | bevel("all", 0.015, segs=2)
+  | mat("rbx_skin_rohan", color=(0.64, 0.45, 0.33), roughness=0.42, metallic=0.0)
+
+# ========================
+# LEGS (standing on z=0)
+# ========================
+upper_leg_L = box(0.25, 0.26, 0.46, at=(0.135, 0, 0.70))
+  | bevel("all", 0.016, segs=2)
+  | mat("rbx_navy_trouser", color=(0.07, 0.11, 0.22), roughness=0.48, metallic=0.0)
+
+lower_leg_L = box(0.25, 0.26, 0.44, at=(0.135, 0, 0.27))
+  | bevel("all", 0.016, segs=2)
+  | mat("rbx_navy_trouser", color=(0.07, 0.11, 0.22), roughness=0.48, metallic=0.0)
+
+foot_L = box(0.26, 0.30, 0.08, at=(0.135, -0.02, 0.04))
+  | bevel("all", 0.012, segs=2)
+  | mat("rbx_leather_dark", color=(0.09, 0.07, 0.07), roughness=0.28, metallic=0.0)
+
+upper_leg_R = box(0.25, 0.26, 0.46, at=(-0.135, 0, 0.70))
+  | bevel("all", 0.016, segs=2)
+  | mat("rbx_navy_trouser", color=(0.07, 0.11, 0.22), roughness=0.48, metallic=0.0)
+
+lower_leg_R = box(0.25, 0.26, 0.44, at=(-0.135, 0, 0.27))
+  | bevel("all", 0.016, segs=2)
+  | mat("rbx_navy_trouser", color=(0.07, 0.11, 0.22), roughness=0.48, metallic=0.0)
+
+foot_R = box(0.26, 0.30, 0.08, at=(-0.135, -0.02, 0.04))
+  | bevel("all", 0.012, segs=2)
+  | mat("rbx_leather_dark", color=(0.09, 0.07, 0.07), roughness=0.28, metallic=0.0)
+
+# ========================
+# REQUIRED RIG HIERARCHY (exact names, Rohan arm pivots x=±0.43)
+# ========================
+group("hips", ["pelvis", "belt", "belt_buckle"], pivot=(0, 0, 0.92))
+group("hips/torso", ["upper_torso", "shirt_front", "tie", "lapels", "suit_buttons", "pocket_square"], pivot=(0, 0, 0.98))
+group("hips/torso/head", ["neck", "head_block", "eye_L", "eye_R", "smile", "eyebrows", "hair"], pivot=(0, 0, 1.48))
+group("hips/torso/arm_L", ["upper_arm_L"], pivot=(0.43, 0, 1.42))
+group("hips/torso/arm_L/forearm_L", ["lower_arm_L", "hand_L", "watch_L"], pivot=(0.43, 0, 1.15))
+group("hips/torso/arm_R", ["upper_arm_R"], pivot=(-0.43, 0, 1.42))
+group("hips/torso/arm_R/forearm_R", ["lower_arm_R", "hand_R"], pivot=(-0.43, 0, 1.15))
+group("hips/leg_L", ["upper_leg_L"], pivot=(0.135, 0, 0.92))
+group("hips/leg_L/shin_L", ["lower_leg_L", "foot_L"], pivot=(0.135, 0, 0.50))
+group("hips/leg_R", ["upper_leg_R"], pivot=(-0.135, 0, 0.92))
+group("hips/leg_R/shin_R", ["lower_leg_R", "foot_R"], pivot=(-0.135, 0, 0.50))
